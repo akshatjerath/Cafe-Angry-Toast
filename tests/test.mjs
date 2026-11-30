@@ -164,6 +164,16 @@ test('a ticket with several items is checked against the menu and priced', () =>
   assert.ok(M.validOrder('Latte') && !M.validOrder('Free lunch') && !M.validOrder(undefined) && !M.validOrder('Latte x99'));
 });
 
+test('two people never stand inside each other', () => {
+  const actors = new Map(['a', 'b', 'c'].map(key => [key, { key, x: 2.2, y: 5.2, heading: 0, sit: 0, settle: 0, path: [], goal: { x: 2.2, y: 5.2 }, phase: 0 }]));
+  for (let i = 0; i < 60; i++) nav.step(plan, g, actors, 0.05);
+  const all = [...actors.values()];
+  for (const a of all) {
+    assert.ok(!nav.blocked(plan, a.x, a.y, 0.14), 'pushed into furniture');
+    for (const b of all) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > nav.APART - 0.06, `${a.key}/${b.key}`);
+  }
+});
+
 test('quality: phones and headsets start low, desktops and iPad standard, a choice wins', () => {
   assert.equal(resolve('auto', { shortSide: 375, userAgent: 'iPhone Mobile' }), 'low');
   assert.equal(resolve('auto', { shortSide: 900, userAgent: 'OculusBrowser/30 VR' }), 'low');

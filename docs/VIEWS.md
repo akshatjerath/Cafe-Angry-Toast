@@ -13,3 +13,6 @@ A shared online database (for example Supabase or Firebase) that the tablet writ
 `<site>/vr/` is a short address that opens the same site in walkthrough mode, so models and the built-in layout always match. A separate VR site is not needed. VR always shows the real current layout; rearrangements tried in the app are not shown there.
 
 **Owner's decision (2026-12-01):** no shared database for now; keep it a one-device demo.
+
+## Street view (VR Preview)
+Drawn in `src/scene/street.js` from the owner's street photo: red front, bilingual sign, bread-shaped board, bamboo balcony with white bougainvillea. Cars, rickshaws, two passers-by and swaying leaves; all stop when the real-time cafe is closed. Neighbouring shops are generic. To spare the headset, the walkthrough draws at most 8 guests; counts elsewhere are unchanged.

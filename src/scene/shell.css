@@ -48,7 +48,7 @@
 .mode-switch button[aria-pressed="true"]{background:#912c29;color:#fff}
 .mode-switch button:focus-visible,.vr-preview button:focus-visible{outline:3px solid #1d6fd6;outline-offset:1px}
 .mode-switch>*{flex:none}
-.mode-switch select{width:86px!important;margin:0!important;box-shadow:none!important;min-height:40px;border:0;border-radius:9px;background:#f1eae1;color:#5b4a41;font:600 12px system-ui;padding:0 4px}
+.mode-switch select{width:92px!important;margin:0 0 0 4px!important;box-shadow:none!important;min-height:40px;border:0;border-left:1px solid #e3ac90;border-radius:0 9px 9px 0;color:#5b4a41;font:600 12px system-ui;padding:0 22px 0 10px;cursor:pointer;appearance:none;-webkit-appearance:none;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235b4a41' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 8px center}
 .topbar{padding-right:372px}
 /* narrow screens: the switch gets its own strip above the header */
 @media(max-width:1000px){.mode-switch{top:6px;right:8px}.topbar{padding-right:12px!important}#root{padding-top:56px}}
@@ -179,3 +179,26 @@ h1,h2{text-wrap:balance}
 .staff-flow .qr .scan{margin:8px 0 2px;font-weight:700;color:#8f2418}
 
 .text-link,.page-footer,.page-footer *,.data-status,.data-status *,footer,footer *{font-size:12px!important}
+
+/* Two jobs, two screens. Tab = staff in the shop: daily pages only. General = someone watching: no controls that change the cafe. */
+html[data-mode="tab"] .sidebar :is(button[aria-label="Crowd Simulation"],button[aria-label="Table Rearrangement"],button[aria-label="Performance"],button[aria-label="Setup & Research"]),
+html[data-mode="tab"] .sidebar-bottom{display:none}
+html[data-mode="general"] .sidebar button[aria-label="Guest Flow"],
+html[data-mode="general"] .card.quick,
+html[data-mode="general"] .day-controls .btn.primary,
+html[data-mode="general"] .staff-flow:not(.sales) :is(.now button,.till,.receipt button,.rows button){display:none}
+html[data-mode="general"] .section-intro p::after{content:" Watching only. Choose Tab to run the shop."}
+html[data-mode="tab"] .section-intro p::after{content:" Staff screen."}
+/* a bigger floor */
+.model-stage{min-height:min(620px,72vh)}
+@media(max-width:600px){.model-stage{min-height:420px}}
+
+/* mode bar sits inside the top bar, clear of the checked strip */
+.mode-switch{top:5px;border-color:#e3ac90;align-items:center}
+.topbar{min-height:66px}
+
+/* one clean pill: no double edge, even padding, matching corners */
+.mode-switch{border:0;border-radius:999px;padding:4px;gap:2px;background:#fff8e6;box-shadow:0 0 0 1px #e3ac90!important}
+.mode-switch button{border-radius:999px;min-height:38px}
+.mode-switch select{border:0!important;border-radius:999px!important;margin:0 0 0 2px!important;background-color:#fcefcb!important;min-height:38px}
+html[data-mode="tab"] .mode-switch button,html[data-mode="tab"] .mode-switch select{min-height:44px}

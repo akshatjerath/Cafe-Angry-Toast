@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PROFILES } from './quality.js';
 import manifest from '../../data/asset-manifest.json';
 import * as nav from './nav.js';
+import { buildStreet } from './street.js';
 import { mannequin, pose } from './people.js';
 
 const mats = new Map();
@@ -120,43 +121,7 @@ function release(gltf) {
   });
 }
 
-// The view through the glass: pavement, road, trees, a parked car and shopfronts. Scenery only, not surveyed.
-function street(W, D) {
-  const out = new THREE.Group(); out.name = 'street';
-  const mats = {};
-  const mat = c => (mats[c] ??= new THREE.MeshLambertMaterial({ color: c }));
-  const add = (geometry, colour, x, y, z) => { const m = new THREE.Mesh(geometry, mat(colour)); m.position.set(x, y, z); out.add(m); return m; };
-  const box = (w, h, d, c, x, y, z) => add(new THREE.BoxGeometry(w, h, d), c, x, y, z);
-  const mid = W / 2;
-  box(40, 0.05, 2.2, '#b9aea0', mid, -0.12, D + 1.2); // pavement
-  box(40, 0.12, 0.12, '#d8d2c6', mid, -0.08, D + 2.35); // kerb
-  box(40, 0.05, 5, '#55575c', mid, -0.16, D + 4.9); // road
-  for (let x = -16; x <= 20; x += 2.4) box(1.1, 0.01, 0.12, '#e9e4d4', x, -0.128, D + 4.9);
-  box(40, 0.05, 1.6, '#a79d90', mid, -0.12, D + 8.2); // far pavement
-  box(60, 0.04, 40, '#8d8a7e', mid, -0.22, D / 2);
-  const fronts = ['#d9a066', '#c9cfd6', '#b5654a', '#e4d7b8', '#8fa9a0', '#cdb4a0', '#a9b7c9'];
-  for (let i = 0; i < 9; i++) {
-    const x = mid - 17 + i * 4.2, h = 3.6 + ((i * 7) % 4) * 0.9;
-    box(4, h, 2, fronts[i % fronts.length], x, h / 2 - 0.1, D + 10);
-    box(3.4, 1.5, 0.06, '#3f4d5a', x, 0.85, D + 8.97); // shop window
-    box(3.6, 0.28, 0.5, ['#b23a2c', '#2f6b57', '#d8a52c'][i % 3], x, 1.82, D + 8.8); // awning
-    for (let y = 2.7; y < h - 0.5; y += 1) for (const dx of [-1.2, 0, 1.2]) box(0.7, 0.55, 0.06, '#5d7688', x + dx, y, D + 8.97);
-  }
-  const trunk = new THREE.CylinderGeometry(0.09, 0.13, 2.2, 8), crown = new THREE.IcosahedronGeometry(0.85, 1);
-  for (const [x, z] of [[mid - 7.5, 2], [mid - 3.6, 2], [mid + 4.4, 2], [mid + 9, 2], [mid - 1.2, 8.3], [mid + 6.8, 8.3]]) {
-    add(trunk, '#6d4a2f', x, 1, D + z);
-    add(crown, '#4f8a45', x, 2.5, D + z);
-    add(crown, '#63a052', x + 0.5, 2.9, D + z + 0.2).scale.setScalar(0.7);
-  }
-  const wheel = new THREE.CylinderGeometry(0.3, 0.3, 0.2, 14).rotateX(Math.PI / 2);
-  for (const [x, c, z] of [[mid + 1.6, '#cfd3d8', 3.4], [mid - 5.5, '#27577f', 6.2]]) {
-    box(2.6, 0.55, 1.25, c, x, 0.55, D + z);
-    box(1.5, 0.5, 1.15, c, x - 0.15, 1.05, D + z);
-    box(1.4, 0.34, 1.17, '#2c3a46', x - 0.15, 1.08, D + z);
-    for (const dx of [-0.85, 0.85]) for (const dz of [-0.6, 0.6]) add(wheel, '#1c1d20', x + dx, 0.2, D + z + dz);
-  }
-  return out;
-}
+const VR_GUESTS = 8;
 
 export function mount(el, props) {
   let layout = props.layout, data = props, walk = !!props.walk;
@@ -168,7 +133,8 @@ export function mount(el, props) {
   renderer.shadowMap.enabled = P.shadows;
   el.append(renderer.domElement);
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xfff5e2, 0x785a4f, 2.2));
+  scene.add(new THREE.HemisphereLight(0xfff5e2, 0x785a4f, walk ? 3 : 2.2));
+  if (walk) scene.add(new THREE.AmbientLight(0xfff1dc, 0.9)); // headsets show the red room much darker than a monitor
   const sun = new THREE.DirectionalLight(0xffefd6, 1.8);
   sun.position.set(3, 10, -3); sun.castShadow = true; sun.shadow.mapSize.setScalar(profile === 'high' ? 1024 : 512);
   Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10 }); sun.shadow.bias = -3e-4; scene.add(sun);
@@ -296,8 +262,25 @@ export function mount(el, props) {
     }
   }
   hireStaff();
-  if (walk) scene.add(street(W, D));
-  if (walk) scene.background = new THREE.Color('#bfdcee');
+  // outside: the street, and two people walking past with the same character models as the guests
+  const street = walk ? buildStreet(W, D) : null, passers = [];
+  if (street) {
+    scene.add(street.group);
+    scene.background = new THREE.Color('#bfdcee');
+    for (const [colour, x, z, way] of [['#3b6ea5', -4, D + 1.5, 1], ['#6a8f4e', 9, D + 1.9, -1]]) {
+      const p = makePerson(colour); p.node.position.set(x, -0.09, z); p.node.rotation.y = way * Math.PI / 2; street.group.add(p.node);
+      passers.push({ p, way, actor: { moving: true, phase: 0, sit: 0, settle: 0 } });
+    }
+  }
+  function outside(dt) {
+    if (!street) return;
+    street.update(dt);
+    for (const { p, way, actor } of passers) {
+      p.node.position.x += way * 0.9 * dt; actor.phase += 0.9 * dt;
+      if (p.node.position.x > 12) p.node.position.x = -9; else if (p.node.position.x < -9) p.node.position.x = 12;
+      animate(p, actor, dt);
+    }
+  }
   // staff work only while there is an order to prepare: the simulation replay uses its own frame, other views the shared orders
   const staffBusy = role => {
     if (data.label === 'Simulation floor') return (data.agents ?? []).some(a => a.state === 'Waiting for food');
@@ -308,7 +291,10 @@ export function mount(el, props) {
   let first = true;
   function sync() {
     peopleGroup.visible = data.display?.people !== false;
-    nav.setTargets(layout, g, actors, nav.targets(layout, data.agents ?? [], g));
+    let list = nav.targets(layout, data.agents ?? [], g);
+    // headset budget: draw at most VR_GUESTS in the walkthrough, seated ones first; the dashboard still counts everyone
+    if (walk) list = [...list].sort((p, q) => !!q.seat - !!p.seat).slice(0, VR_GUESTS);
+    nav.setTargets(layout, g, actors, list);
     // people already there when the view opens start in place instead of all walking in together
     if (first || matchMedia('(prefers-reduced-motion: reduce)').matches) for (const a of actors.values()) {
       if (a.leaving) { actors.delete(a.key); continue; }
@@ -335,7 +321,8 @@ export function mount(el, props) {
     const shut = document.documentElement.hasAttribute('data-closed'); // shut cafe: nobody, nothing moving
     peopleGroup.visible = !shut && data.display?.people !== false;
     for (const p of staff) p.node.visible = !shut;
-    if (shut) return false;
+    if (shut) return false; // nothing moves, inside or out
+    outside(dt);
     for (const p of staff) if (p.mixer) { play(p, staffBusy(p.role) ? 'staff_work' : 'idle_standing'); p.mixer.update(dt); }
     return busy;
   }
@@ -431,7 +418,7 @@ export function mount(el, props) {
   const resize = new ResizeObserver(() => {
     const w = el.clientWidth, h = el.clientHeight;
     if (!w || !h || renderer.xr.isPresenting) return;
-    const a = w / h, half = Math.max(5.65, 5 / a); // keep the whole room in portrait stages too
+    const a = w / h, half = Math.max(3.9, 5.5 / a); // fill the stage, and still fit the whole room on narrow ones
     ortho.left = -half * a; ortho.right = half * a; ortho.top = half; ortho.bottom = -half; ortho.updateProjectionMatrix();
     eye.aspect = a; eye.updateProjectionMatrix(); renderer.setSize(w, h); draw();
   });
@@ -445,12 +432,14 @@ export function mount(el, props) {
     const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor'] });
     renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor');
     renderer.xr.setFramebufferScaleFactor(0.8); // must be set before the session starts
-    const resetRig = () => { rig.position.set(doorX, 0, D - 0.5); rig.rotation.set(0, 0, 0); };
+    let settle = 10; // frames until the headset has reported where the head is
+    const spot = { x: doorX, y: D - 1 };
+    const resetRig = () => { rig.position.set(spot.x, 0, spot.y); rig.rotation.set(0, 0, 0); settle = 10; };
     eye.position.set(0, 0, 0); eye.rotation.set(0, 0, 0); resetRig();
     const marker = new THREE.Mesh(new THREE.RingGeometry(0.14, 0.2, 24), new THREE.MeshBasicMaterial({ color: '#7fe0a0', side: THREE.DoubleSide }));
     marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
     // black-out when the real head moves into furniture or a wall
-    const fade = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), new THREE.MeshBasicMaterial({ color: '#000', side: THREE.BackSide, depthTest: false }));
+    const fade = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), new THREE.MeshBasicMaterial({ color: '#000', side: THREE.BackSide, depthTest: false, transparent: true, opacity: 0.5 }));
     fade.renderOrder = 99; fade.visible = false; eye.add(fade);
     const ray = new THREE.Raycaster(), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), head = new THREE.Vector3(), point = new THREE.Vector3();
     let aiming = null, turned = false;
@@ -475,7 +464,11 @@ export function mount(el, props) {
       frameTime += (dt - frameTime) * 0.05;
       renderer.xr.setFoveation(frameTime > 1 / 60 ? 1 : 0.5);
       renderer.xr.getCamera().getWorldPosition(head);
-      fade.visible = !free(head.x, head.z);
+      if (settle > 0 && --settle === 0) { // the head may be metres from the guardian centre: move the room to fit
+        rig.position.x += spot.x - head.x; rig.position.z += spot.y - head.z;
+        rig.updateMatrixWorld(true); head.x = spot.x; head.z = spot.y;
+      }
+      fade.visible = !settle && !free(head.x, head.z); // dims, never blacks out
       if (aiming) {
         ray.ray.origin.setFromMatrixPosition(aiming.matrixWorld);
         ray.ray.direction.set(0, 0, -1).transformDirection(aiming.matrixWorld);
@@ -549,6 +542,7 @@ export function mount(el, props) {
       guests: [...people].map(([key, p]) => ({ key, playing: p.playing, time: p.clips?.[p.playing]?.time, history: p.history })),
       staff: staff.map(p => ({ role: p.role, playing: p.playing, time: p.clips?.[p.playing]?.time, history: p.history })),
     }),
+    street: () => passers.map(x => +x.p.node.position.x.toFixed(2)),
     visible: () => ({ guests: peopleGroup.visible ? people.size : 0, staff: staff.filter(p => p.node.visible).length }),
     debug: () => ({ actors: [...actors.values()].map(a => ({ settle: a.settle, heading: a.heading, queued: a.queued, active: a.active, left: a.path?.length, goal: a.goal, seat: a.seat?.id, key: a.key, x: a.x, y: a.y, sit: a.sit, moving: a.moving })), me: { x: me.x, y: me.y }, info: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } }),
     dispose() {

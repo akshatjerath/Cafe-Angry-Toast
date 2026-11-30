@@ -153,6 +153,14 @@ def roast():
     tube('flue', [(0.2, 1.38, -0.3), (0.26, 1.70, -0.18), (0.40, 1.95, 0.1)], 0.055, black)
     for i in range(3):
         rod('gauge', (-0.30, 0.46, -0.08 + i * 0.16), (-0.285, 0.46, -0.08 + i * 0.16), 0.032, brass)
+    machine = join('roast_machine', list(bpy.context.scene.collection.all_objects))
+    # scale about the floor origin, then lift onto the 0.95 m counter top (owner: the machine is not on the floor)
+    bpy.context.scene.cursor.location = (0, 0, 0)
+    bpy.ops.object.origin_set(type='ORIGIN_CURSOR')
+    machine.scale = (0.66, 0.66, 0.66)
+    machine.location.z = 0.95
+    bpy.ops.object.transform_apply(location=True, rotation=False, scale=True)
+    _carcass(1.1, 0.9, 0.95, _kit())
     join('roast', list(bpy.context.scene.collection.all_objects))
 
 

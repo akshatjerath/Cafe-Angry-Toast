@@ -219,6 +219,33 @@ export function advance(layout, g, actors, dt) {
   return { busy, spent };
 }
 
+export const APART = 0.44; // closer than this and two bodies visibly merge
+// Nudges overlapping standing or walking people apart, never into furniture. People sitting or taking a seat are left
+// to their planned path, so only the other one moves.
+function separate(layout, all, dt, boxes = solids(layout)) {
+  const free = a => !a.queued && !a.sit && !a.seat;
+  const up = all.filter(a => !a.queued && !a.sit);
+  let moved = false;
+  for (let i = 0; i < up.length; i++) for (let j = i + 1; j < up.length; j++) {
+    const p = up[i], q = up[j];
+    let dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy);
+    if (d >= APART || !(free(p) || free(q))) continue;
+    if (d < 1e-3) { dx = Math.cos(i * 2.4 + j); dy = Math.sin(i * 2.4 + j); d = 1; } else { dx /= d; dy /= d; }
+    const push = (APART - Math.hypot(q.x - p.x, q.y - p.y)) * Math.min(1, dt * 8) / (free(p) && free(q) ? 2 : 1);
+    for (const [a, sign] of [[p, -1], [q, 1]]) {
+      if (!free(a)) continue;
+      // straight away from the other person, or sideways if that way is furniture
+      for (const [ux, uy] of [[sign * dx, sign * dy], [-dy * sign, dx * sign], [dy * sign, -dx * sign]]) {
+        const x = a.x + ux * push, y = a.y + uy * push;
+        if (blocked(layout, x, y, 0.15, boxes)) continue;
+        a.x = x; a.y = y; moved ||= push > 0.002;
+        break;
+      }
+    }
+  }
+  return moved;
+}
+
 // Walk into the seat, then sit down on the spot.
 export function step(layout, g, actors, dt) {
   let busy = false;
@@ -285,5 +312,5 @@ export function step(layout, g, actors, dt) {
     }
     if (a.leaving) actors.delete(a.key);
   }
-  return busy;
+  return separate(layout, [...actors.values()], dt) || busy;
 }

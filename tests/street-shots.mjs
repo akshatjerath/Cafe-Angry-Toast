@@ -8,5 +8,10 @@ try {
   await b.evaluate(`QA.wait(2500)`);
   await b.evaluate(`QA.view().look(0.9, 4.2, -2.45, -0.08)`); await b.shot(OUT + 'street-counter-window.png');
   await b.evaluate(`QA.view().look(2.0, 5.2, 3.14, -0.05)`); await b.shot(OUT + 'street-door.png');
+  await b.evaluate(`QA.view().look(3.1, 12.4, 0.06, 0.17)`); await b.evaluate(`QA.wait(1500)`); await b.shot(OUT + 'street-front.png');
+  await b.evaluate(`QA.view().look(1.9, 10.3, -1.35, 0.02)`); await b.evaluate(`QA.wait(1500)`); await b.shot(OUT + 'street-road.png');
+  const moved = await b.evaluate(`(async () => { const a = QA.view().street(); await QA.wait(2500); const c = QA.view().street(); return { a, c }; })()`);
+  console.log('traffic moves', JSON.stringify(moved));
+  console.log('draw', JSON.stringify(await b.evaluate(`QA.view().debug().info`)));
   console.log('errors', b.errors.slice(0, 3));
 } finally { await b.close(); server.close(); }

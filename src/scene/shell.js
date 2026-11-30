@@ -281,7 +281,8 @@ window.CafeShell = {
     if (first) {
       document.body.append(bar);
       const asked = new URLSearchParams(location.search).get('mode') ?? store.get('flow-display');
-      setMode(MODES.some(([id]) => id === asked) ? asked : 'general');
+      const tablet = matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) >= 700;
+      setMode(MODES.some(([id]) => id === asked) ? asked : tablet ? 'tab' : 'general');
     }
   },
 };
