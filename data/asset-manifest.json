@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "base": "assets/",
+  "three": "0.187.0",
+  "note": "Claude owns this file. An entry loads only when ready is true. Paths are relative to assets/models/ in the project and assets/ on the site.",
+  "pieces": [
+    {
+      "id": "room",
+      "node": "room",
+      "ready": true,
+      "high": "environment/room.high.glb",
+      "low": "environment/room.low.glb"
+    },
+    {
+      "id": "bench",
+      "node": "piece_bench",
+      "ready": true,
+      "high": "furniture/bench.high.glb",
+      "low": "furniture/bench.low.glb"
+    },
+    {
+      "id": "t1",
+      "node": "piece_t1",
+      "ready": true,
+      "high": "furniture/table-set.high.glb",
+      "low": "furniture/table-set.low.glb"
+    },
+    {
+      "id": "t2",
+      "node": "piece_t2",
+      "ready": true,
+      "high": "furniture/table-set.high.glb",
+      "low": "furniture/table-set.low.glb"
+    },
+    {
+      "id": "t3",
+      "node": "piece_t3",
+      "ready": true,
+      "high": "furniture/table-set.high.glb",
+      "low": "furniture/table-set.low.glb"
+    },
+    {
+      "id": "counter",
+      "node": "piece_counter",
+      "ready": true,
+      "high": "equipment/counter.high.glb",
+      "low": "equipment/counter.low.glb"
+    },
+    {
+      "id": "till",
+      "node": "piece_till",
+      "ready": true,
+      "high": "equipment/till.high.glb",
+      "low": "equipment/till.low.glb"
+    },
+    {
+      "id": "kitchen",
+      "node": "piece_kitchen",
+      "ready": true,
+      "high": "equipment/kitchen.high.glb",
+      "low": "equipment/kitchen.low.glb"
+    },
+    {
+      "id": "sinkgap",
+      "node": "piece_sinkgap",
+      "ready": true,
+      "high": "equipment/sinkgap.high.glb",
+      "low": "equipment/sinkgap.low.glb"
+    },
+    {
+      "id": "frontprep",
+      "node": "piece_frontprep",
+      "ready": true,
+      "high": "equipment/frontprep.high.glb",
+      "low": "equipment/frontprep.low.glb"
+    },
+    {
+      "id": "roast",
+      "node": "piece_roast",
+      "ready": true,
+      "high": "equipment/roast.high.glb",
+      "low": "equipment/roast.low.glb"
+    }
+  ],
+  "characters": [
+    {
+      "id": "guest",
+      "ready": true,
+      "high": "characters/guest.high.glb",
+      "low": "characters/guest.low.glb"
+    },
+    {
+      "id": "staff",
+      "ready": true,
+      "high": "characters/staff.high.glb",
+      "low": "characters/staff.low.glb"
+    }
+  ],
+  "extras": [],
+  "clips": [
+    "idle_standing",
+    "walk_in_place",
+    "sit_down",
+    "seated_idle",
+    "stand_up",
+    "staff_work"
+  ]
+}

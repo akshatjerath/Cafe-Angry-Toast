@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Angry Toast · Check in</title>
+<style>
+:root{--red:#be3520;--sign:#d33e29;--deep:#8f2418;--paper:#fff8e6;--ink:#33140d;--muted:#7a4a3a;--cream:#fcefcb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+#app{max-width:440px;margin:0 auto;padding:0 16px 32px}
+header{margin:0 -16px;padding:16px 16px 14px;background:var(--sign);border-bottom:12px solid transparent;border-image:repeating-linear-gradient(90deg,#d33e29 0 12px,#fcefcb 12px 24px) 12;text-align:center}
+.signboard{background:var(--cream);color:var(--deep);border-radius:10px;padding:10px;font-weight:800;font-size:20px;letter-spacing:.03em}
+.signboard span{white-space:nowrap}
+header p{margin:10px 0 0;color:#fff;font-size:14px}
+.sim{margin:12px 0;padding:8px 12px;border:1px solid #e3ac90;border-radius:8px;background:var(--paper);font-size:13px;text-align:center}
+.err{padding:8px 12px;border-radius:8px;background:#fbe3e1;color:#7c1f1c}
+h2{font-size:22px;margin:14px 0}
+button,select{font:inherit;min-height:48px;width:100%;border-radius:10px;margin-top:8px}
+button{border:0;background:var(--red);color:#fff;font-weight:600}
+button:disabled{opacity:.55}
+button.link{background:none;color:var(--red);text-decoration:underline}
+button:focus-visible,select:focus-visible{outline:3px solid #1d6fd6;outline-offset:2px}
+select{border:1px solid #cfc3b6;background:var(--paper);padding:0 10px}
+label{display:block;margin-top:12px;font-weight:600}
+.note{color:var(--muted);font-size:14px}
+.ticket{width:max-content;margin:14px auto 4px;padding:20px 28px 12px;font:700 36px ui-monospace,monospace;color:var(--deep);background:#f7d98b;border:5px solid var(--sign);border-radius:48px 48px 16px 16px}
+ul{list-style:none;padding:0}
+main{text-align:left}
+li{display:flex;gap:8px;align-items:center;background:var(--paper);border:1px solid #eae2d8;border-radius:10px;padding:10px;margin-top:6px}
+.chip{margin-left:auto;border-radius:99px;padding:2px 10px;font-size:13px;background:#efe7dc}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row button{min-height:60px;font-size:24px}
+fieldset{border:0;padding:0;margin:14px 0 0}
+legend{font-weight:600;padding:0}
+.ahead{display:flex;align-items:baseline;gap:10px;margin-top:8px}
+.ahead b{font-size:56px;line-height:1;color:var(--red)}
+.offer{border:3px solid var(--red);border-radius:8px;padding:12px;margin:12px 0;background:var(--paper)}
+.offer p{margin:6px 0}
+h3,h4{margin:16px 0 4px}h4{font-size:13px;text-transform:uppercase;color:var(--muted)}
+.picker button{width:auto;margin:0}
+.picker .tabs{display:flex;gap:6px;overflow-x:auto;padding:6px 0;position:sticky;top:0;background:var(--cream);z-index:1}
+.picker .tabs button{flex:none;min-height:44px;padding:0 14px;background:var(--paper);color:var(--deep);border:2px solid var(--sign);border-radius:99px}
+.picker .tabs button[aria-pressed=true]{background:var(--red);color:#fff}
+.picker .menu li{justify-content:space-between;flex-wrap:wrap;margin-top:6px;padding:8px 10px}
+.picker .menu li span{flex:1 1 140px;font-weight:600}.picker .menu li div{display:flex;gap:6px}
+.picker .add{min-height:44px;padding:0 12px;font-size:14px;border-radius:8px}
+.picker .cart{position:sticky;bottom:0;background:var(--cream);padding:8px 0;border-top:3px solid var(--sign);margin-top:10px}
+.picker .cart p{margin:4px 0;color:var(--muted);font-size:14px}
+.picker .cart ul{margin:0;max-height:150px;overflow:auto}.picker .cart li{justify-content:space-between;padding:4px 10px;margin-top:4px}
+.picker .cart li button{min-width:44px;min-height:44px;font-size:20px}
+.picker .send{width:100%;min-height:52px;margin-top:8px}
+body{font-variant-numeric:tabular-nums;accent-color:var(--red);-webkit-tap-highlight-color:transparent}
+::selection{background:var(--sign);color:var(--cream)}
+h2{text-wrap:balance}
+main button:active{transform:translateY(1px)}
+@media (hover:hover){button:hover{filter:brightness(1.08)}}
+.sent{margin:10px 0;padding:10px 12px;border-radius:8px;background:#dcefe0;color:#1f5c33;font-weight:700;text-align:center}
+.chip.ready{background:#dcefe0;color:#1f5c33}
+</style>
+</head>
+<body><div id="app"></div><script>/*GUEST*/</script></body>
+</html>

@@ -1,0 +1,1 @@
+{"name":"angry-toast-flow","private":true,"type":"module","scripts":{"layout":"node scripts/extract-layout.mjs","build":"node scripts/build.mjs","test":"node tests/test.mjs"},"dependencies":{"qrcode-generator":"2.0.4","three":"0.187.0"},"devDependencies":{"esbuild":"0.28.2","jsqr":"1.4.0"}}

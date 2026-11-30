@@ -1,0 +1,33 @@
+# Public repo safety: research, private tool data and keys never get committed.
+*.txt
+*.jpg
+*.jpeg
+/review-screenshots/
+/CLAUDE_REVIEW.md
+/GEMINI_REVIEW.md
+/.agentic-qe/
+/.claude/
+/.claude-flow/
+/.swarm/
+/.impeccable/
+*.pem
+node_modules/
+site/
+/angry-toast*.html
+# working outputs and the reference handoff
+/gemini/
+/assets/source/hydrogen/
+/assets/source/blender/out/
+/assets/source/blender/blend/*.blend1
+/assets/staging/
+/assets/source/blender/backup/
+/backup/
+
+# private research and parked old files: never publish
+/_archive/
+/research/
+/reference/
+
+# paraphrased interview notes: keep private
+/docs/COGNITIVE_LOAD.md
+/docs/RELEASE_QA.md

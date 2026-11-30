@@ -1,0 +1,562 @@
+// The single café renderer used by every mode. It draws operational state; it never creates any.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { PROFILES } from './quality.js';
+import manifest from '../../data/asset-manifest.json';
+import * as nav from './nav.js';
+import { mannequin, pose } from './people.js';
+
+const mats = new Map();
+const mat = (color, o) => {
+  const key = color + JSON.stringify(o ?? {});
+  return mats.get(key) ?? mats.set(key, new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...o })).get(key);
+};
+function box(parent, w, h, d, color, x, y, z, o) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color, o));
+  m.position.set(x, y + h / 2, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m;
+}
+function label(text) {
+  const c = document.createElement('canvas'); c.width = 384; c.height = 80;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff7e9'; g.fillRect(0, 0, 384, 80);
+  g.fillStyle = '#593d32'; g.font = 'bold 30px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 192, 40, 350);
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false })); s.scale.set(1.2, 0.25, 1); return s;
+}
+
+// ---- placeholders (replaced by Antigravity's GLBs); origin = footprint centre on the floor ----
+function placeholder(p) {
+  const g = new THREE.Group(), { w, h } = nav.size(p);
+  if (p.kind === 'table') {
+    box(g, 0.09, 0.69, 0.09, '#6b6f72', 0, 0, 0);
+    box(g, w, 0.05, h, '#c4c8cb', 0, nav.TABLE_H - 0.05, 0, { metalness: 0.6, roughness: 0.35 });
+    for (let i = 0; i < Math.ceil(p.seats / 2); i++) {
+      const z = -h / 2 + ((i + 0.25) * h) / Math.ceil(p.seats / 2), x = w / 2 + nav.CHAIR_DX;
+      box(g, 0.32, 0.06, 0.3, '#9e463d', x, nav.SEAT_H - 0.06, z);
+      box(g, 0.06, 0.4, 0.06, '#534239', x, 0, z);
+      box(g, 0.04, 0.34, 0.28, '#9e463d', x + 0.18, nav.SEAT_H, z);
+    }
+  } else if (p.kind === 'bench') {
+    box(g, w, nav.SEAT_H, h, '#a83a31', 0, 0, 0);
+    box(g, 0.1, 0.5, h, '#8d2c27', -w / 2 + 0.05, nav.SEAT_H, 0);
+  } else {
+    const tall = p.kind === 'counter' ? 0.9 : 0.87;
+    box(g, w, tall, h, p.kind === 'counter' ? '#5a1f22' : '#8f9592', 0, 0, 0);
+    box(g, w, 0.05, h, '#c7cacc', 0, tall, 0, { metalness: 0.6, roughness: 0.35 });
+    if (p.kind === 'counter') for (let i = 0; i < 3; i++) box(g, 0.28, 0.3, 0.18, '#d6d9dc', 0.1, 0.95, -0.9 + i * 0.28, { metalness: 0.7, roughness: 0.3 });
+    if (p.kind === 'roaster') box(g, w * 0.6, 0.55, h * 0.55, '#c9ccd0', 0, 0.92, 0, { metalness: 0.7, roughness: 0.3 });
+    if (p.kind === 'kitchen') for (let i = 0; i < 4; i++) box(g, w * 0.17, 0.12, h * 0.55, i % 2 ? '#4b4d46' : '#d5caba', -w * 0.36 + i * w * 0.24, 0.92, 0);
+  }
+  return g;
+}
+
+function room(layout) {
+  const g = new THREE.Group(), { width: w, depth: d, height: H, entrance: e } = layout, full = new THREE.Group();
+  const doorX = layout.entranceX ?? w / 2, left = doorX - e / 2, right = w - doorX - e / 2;
+  box(g, w + 0.12, 0.2, d + 0.12, '#6d2a22', w / 2, -0.22, d / 2); // grout
+  // photo PXL_20261130_102047438: small red floor tiles (confirm on site)
+  const S = 0.3, nx = Math.ceil(w / S), nz = Math.ceil(d / S);
+  const tiles = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.02, 1), mat('#ffffff'), nx * nz), t = new THREE.Object3D(), c = new THREE.Color();
+  for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
+    const sx = Math.min(S, w - i * S), sz = Math.min(S, d - k * S);
+    t.scale.set(sx - 0.012, 1, sz - 0.012); t.position.set(i * S + sx / 2, -0.01, k * S + sz / 2); t.updateMatrix();
+    tiles.setMatrixAt(i * nz + k, t.matrix); tiles.setColorAt(i * nz + k, c.set((i * 7 + k * 3) % 5 ? '#a8392c' : '#9d3328'));
+  }
+  tiles.receiveShadow = true; g.add(tiles);
+  // low walls always (as the original cutaway); full height only inside the walkthrough
+  box(g, 0.08, 1.04, d, '#b6483a', -0.04, 0, d / 2);
+  box(g, w, 1.42, 0.08, '#b6483a', w / 2, 0, -0.04);
+  const fronts = [[left, left / 2], [right, w - right / 2]];
+  for (const [span, x] of fronts) box(g, span, 0.98, 0.04, '#9c443b', x, 0, d, { transparent: true, opacity: 0.45 });
+  for (const x of [0.04, left, w - right, w - 0.04]) box(g, 0.08, 1.07, 0.08, '#8d2c27', x, 0, d);
+  box(full, 0.08, H - 1.04, d, '#b6483a', -0.04, 1.04, d / 2);
+  box(full, w, H - 1.42, 0.08, '#b6483a', w / 2, 1.42, -0.04);
+  box(full, 0.08, H, d, '#b6483a', w + 0.04, 0, d / 2);
+  for (const [span, x] of fronts) box(full, span, H - 0.98, 0.06, '#a8392c', x, 0.98, d);
+  box(full, e, H - 2.3, 0.06, '#a8392c', doorX, 2.3, d);
+  const ceiling = box(full, w, 0.06, d, '#f1e6d6', w / 2, H, d / 2); ceiling.castShadow = false;
+  for (let i = 0; i < 3; i++) box(full, 0.9, 0.55, 0.03, '#f3e08a', 1.1 + i * 1.45, 1.75, 0.02, { emissive: '#8a7a30' });
+  const sign = label('एंग्री टोस्ट  ANGRY TOAST'); sign.material.depthTest = true; sign.scale.set(2.2, 0.46, 1); sign.position.set(w / 2, 2.65, d + 0.1); full.add(sign);
+  g.add(full);
+  return { group: g, full };
+}
+
+const dispose = o => o.traverse(c => {
+  if (c.geometry && !c.userData.shared) c.geometry.dispose();
+  if (c.isSprite) { c.material.map?.dispose(); c.material.dispose(); }
+});
+
+// A character arrives as one mesh per colour. Bake the colours into vertices: 8-10 draw calls become 1-3.
+function slim(gltf, keep) {
+  const parts = [];
+  gltf.scene.traverse(c => { if (c.isSkinnedMesh && !c.material.map && c.material.name !== keep) parts.push(c); });
+  if (parts.length < 2) return;
+  const geos = parts.map(m => {
+    const g = m.geometry.clone(), n = g.attributes.position.count, colours = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) m.material.color.toArray(colours, i * 3);
+    for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'skinIndex', 'skinWeight'].includes(name)) g.deleteAttribute(name);
+    g.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+    return g;
+  });
+  const merged = mergeGeometries(geos);
+  geos.forEach(g => g.dispose());
+  if (!merged) return; // attribute mismatch: keep the original meshes
+  const first = parts[0];
+  const mesh = new THREE.SkinnedMesh(merged, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }));
+  mesh.position.copy(first.position); mesh.quaternion.copy(first.quaternion); mesh.scale.copy(first.scale);
+  first.parent.add(mesh); mesh.bind(first.skeleton, first.bindMatrix);
+  for (const m of parts) { m.parent.remove(m); m.geometry.dispose(); m.material.dispose(); }
+}
+
+// Free everything a loaded model owns (clones share it, so this runs once per file).
+function release(gltf) {
+  gltf.scene.traverse(c => {
+    if (!c.isMesh) return;
+    c.geometry.dispose(); c.skeleton?.dispose();
+    for (const m of [c.material].flat()) { m.map?.dispose(); m.emissiveMap?.dispose(); m.dispose(); }
+  });
+}
+
+// The view through the glass: pavement, road, trees, a parked car and shopfronts. Scenery only, not surveyed.
+function street(W, D) {
+  const out = new THREE.Group(); out.name = 'street';
+  const mats = {};
+  const mat = c => (mats[c] ??= new THREE.MeshLambertMaterial({ color: c }));
+  const add = (geometry, colour, x, y, z) => { const m = new THREE.Mesh(geometry, mat(colour)); m.position.set(x, y, z); out.add(m); return m; };
+  const box = (w, h, d, c, x, y, z) => add(new THREE.BoxGeometry(w, h, d), c, x, y, z);
+  const mid = W / 2;
+  box(40, 0.05, 2.2, '#b9aea0', mid, -0.12, D + 1.2); // pavement
+  box(40, 0.12, 0.12, '#d8d2c6', mid, -0.08, D + 2.35); // kerb
+  box(40, 0.05, 5, '#55575c', mid, -0.16, D + 4.9); // road
+  for (let x = -16; x <= 20; x += 2.4) box(1.1, 0.01, 0.12, '#e9e4d4', x, -0.128, D + 4.9);
+  box(40, 0.05, 1.6, '#a79d90', mid, -0.12, D + 8.2); // far pavement
+  box(60, 0.04, 40, '#8d8a7e', mid, -0.22, D / 2);
+  const fronts = ['#d9a066', '#c9cfd6', '#b5654a', '#e4d7b8', '#8fa9a0', '#cdb4a0', '#a9b7c9'];
+  for (let i = 0; i < 9; i++) {
+    const x = mid - 17 + i * 4.2, h = 3.6 + ((i * 7) % 4) * 0.9;
+    box(4, h, 2, fronts[i % fronts.length], x, h / 2 - 0.1, D + 10);
+    box(3.4, 1.5, 0.06, '#3f4d5a', x, 0.85, D + 8.97); // shop window
+    box(3.6, 0.28, 0.5, ['#b23a2c', '#2f6b57', '#d8a52c'][i % 3], x, 1.82, D + 8.8); // awning
+    for (let y = 2.7; y < h - 0.5; y += 1) for (const dx of [-1.2, 0, 1.2]) box(0.7, 0.55, 0.06, '#5d7688', x + dx, y, D + 8.97);
+  }
+  const trunk = new THREE.CylinderGeometry(0.09, 0.13, 2.2, 8), crown = new THREE.IcosahedronGeometry(0.85, 1);
+  for (const [x, z] of [[mid - 7.5, 2], [mid - 3.6, 2], [mid + 4.4, 2], [mid + 9, 2], [mid - 1.2, 8.3], [mid + 6.8, 8.3]]) {
+    add(trunk, '#6d4a2f', x, 1, D + z);
+    add(crown, '#4f8a45', x, 2.5, D + z);
+    add(crown, '#63a052', x + 0.5, 2.9, D + z + 0.2).scale.setScalar(0.7);
+  }
+  const wheel = new THREE.CylinderGeometry(0.3, 0.3, 0.2, 14).rotateX(Math.PI / 2);
+  for (const [x, c, z] of [[mid + 1.6, '#cfd3d8', 3.4], [mid - 5.5, '#27577f', 6.2]]) {
+    box(2.6, 0.55, 1.25, c, x, 0.55, D + z);
+    box(1.5, 0.5, 1.15, c, x - 0.15, 1.05, D + z);
+    box(1.4, 0.34, 1.17, '#2c3a46', x - 0.15, 1.08, D + z);
+    for (const dx of [-0.85, 0.85]) for (const dz of [-0.6, 0.6]) add(wheel, '#1c1d20', x + dx, 0.2, D + z + dz);
+  }
+  return out;
+}
+
+export function mount(el, props) {
+  let layout = props.layout, data = props, walk = !!props.walk;
+  const profile = PROFILES[props.quality] ? props.quality : 'standard', P = PROFILES[profile], quality = P.assets;
+  const started = performance.now();
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: walk ? 'default' : 'low-power' });
+  let ratio = Math.min(devicePixelRatio, P.pixelRatio);
+  renderer.setPixelRatio(ratio);
+  renderer.shadowMap.enabled = P.shadows;
+  el.append(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xfff5e2, 0x785a4f, 2.2));
+  const sun = new THREE.DirectionalLight(0xffefd6, 1.8);
+  sun.position.set(3, 10, -3); sun.castShadow = true; sun.shadow.mapSize.setScalar(profile === 'high' ? 1024 : 512);
+  Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10 }); sun.shadow.bias = -3e-4; scene.add(sun);
+
+  const { width: W, depth: D } = layout;
+  const shell = room(layout); scene.add(shell.group);
+  const status = document.createElement('div'); status.className = 'asset-status'; status.setAttribute('role', 'status'); el.append(status);
+
+  // ---- furniture + assets ----
+  const pieceNodes = new Map(), labels = new THREE.Group(); scene.add(labels);
+  for (const p of layout.pieces) {
+    if (p.kind === 'zone') continue;
+    const node = placeholder(p); node.position.set(p.x, 0, p.y); node.rotation.y = -THREE.MathUtils.degToRad(p.rotation);
+    node.name = `piece_${p.id}`; scene.add(node); pieceNodes.set(p.id, node);
+    if (p.kind !== 'table') { const l = label(p.name); l.position.set(p.x, 1.6, p.y); labels.add(l); }
+  }
+  const doorX = layout.entranceX ?? W / 2;
+  const door = label('Street entrance'); door.position.set(doorX, 0.25, D + 0.2); labels.add(door);
+
+  const loader = new GLTFLoader(), files = new Map();
+  const load = path => files.get(path) ?? files.set(path, loader.loadAsync(manifest.base + path)).get(path);
+  let pending = 0, failed = 0, dead = false, character = {}, loadMs = null;
+  const loaded = [];
+  const report = () => { status.textContent = pending ? `Loading models… ${pending} left` : failed ? `${failed} model(s) failed to load. Showing placeholders.` : ''; };
+  const fetchAsset = (entry, done) => {
+    pending++; report();
+    load(entry[quality]).then(gltf => {
+      if (dead) return release(gltf);
+      loaded.push(gltf); done(gltf);
+    }).catch(err => { failed++; console.warn('asset failed', entry.id, err); })
+      .finally(() => { pending--; if (!pending) loadMs = Math.round(performance.now() - started); report(); draw(); });
+  };
+  // pieces that share a file (the three table sets) are drawn as instances
+  const byFile = new Map();
+  for (const entry of manifest.pieces) {
+    if (!entry.ready || (entry.id !== 'room' && !layout.pieces.some(p => p.id === entry.id))) continue;
+    (byFile.get(entry[quality]) ?? byFile.set(entry[quality], []).get(entry[quality])).push(entry);
+  }
+  const prepare = c => {
+    if (c.name.startsWith('col_')) c.visible = false;
+    if (!c.isMesh) return;
+    c.castShadow = c.receiveShadow = true; c.userData.shared = true;
+    if (!P.windowGlass && c.material.name === 'mat_glass') c.visible = false;
+  };
+  for (const entries of byFile.values()) fetchAsset(entries[0], gltf => {
+    const olds = entries.map(e => (e.id === 'room' ? shell.group : pieceNodes.get(e.id)));
+    const model = gltf.scene.clone(true); model.name = entries[0].node; model.traverse(prepare);
+    if (entries.length > 1) {
+      model.updateMatrixWorld(true);
+      model.traverse(c => {
+        if (!c.isMesh || !c.visible) return;
+        const set = new THREE.InstancedMesh(c.geometry, c.material, olds.length);
+        olds.forEach((old, i) => { old.updateMatrix(); set.setMatrixAt(i, old.matrix.clone().multiply(c.matrixWorld)); });
+        set.castShadow = set.receiveShadow = true; set.userData.shared = true; set.name = `instances_${entries[0].node}`; scene.add(set);
+      });
+    } else {
+      if (entries[0].id !== 'room') { model.position.copy(olds[0].position); model.rotation.copy(olds[0].rotation); pieceNodes.set(entries[0].id, model); }
+      scene.add(model);
+    }
+    for (const old of olds) { scene.remove(old); dispose(old); }
+    if (entries[0].id === 'room') shell.model = model;
+    showShell();
+  });
+  // extras are modelled in room coordinates and add detail without replacing a placeholder
+  for (const entry of manifest.extras) if (entry.ready) fetchAsset(entry, gltf => {
+    const model = gltf.scene.clone(true);
+    model.traverse(c => { if (c.name.startsWith('col_')) c.visible = false; c.userData.shared = true; });
+    scene.add(model);
+  });
+  for (const entry of manifest.characters) if (entry.ready) fetchAsset(entry, gltf => {
+    slim(gltf, entry.id === 'guest' ? 'mat_shirt' : null);
+    character[entry.id] = gltf;
+    if (entry.id === 'staff') hireStaff(); else { people.forEach(removePerson); people.clear(); }
+    sync();
+  });
+
+  function showShell() {
+    shell.full.visible = walk;
+    shell.model?.traverse(c => { if (/^(wall_|ceiling)/.test(c.name)) c.visible = walk; });
+  }
+
+  // ---- people: driven only by the agents passed in ----
+  const actors = new Map(), people = new Map(), peopleGroup = new THREE.Group(); scene.add(peopleGroup);
+  const g = nav.grid(layout);
+  const colour = type => (type === 'Delivery' ? '#536279' : type === 'Takeaway' ? '#d79b45' : '#468366');
+  const tints = new Map();
+  const tinted = (base, color) => tints.get(color) ?? tints.set(color, Object.assign(base.clone(), { color: new THREE.Color(color) })).get(color);
+  function makePerson(color, staff) {
+    const gltf = character[staff ? 'staff' : 'guest'];
+    if (!gltf) return { node: mannequin(color, staff ? '#cbb48f' : null) };
+    const node = cloneSkinned(gltf.scene), mixer = new THREE.AnimationMixer(node);
+    node.traverse(c => { c.userData.shared = true; });
+    const clips = Object.fromEntries(gltf.animations.map(a => [a.name, mixer.clipAction(a)]));
+    for (const once of ['sit_down', 'stand_up']) if (clips[once]) { clips[once].setLoop(THREE.LoopOnce); clips[once].clampWhenFinished = true; }
+    // one model, shirt tinted by service type so the on-screen legend stays true
+    if (!staff) node.traverse(c => { if (c.isMesh && c.material.name === 'mat_shirt') { c.material = tinted(c.material, color); } });
+    return { node, mixer, clips, playing: null, history: [] };
+  }
+  const removePerson = p => { peopleGroup.remove(p.node); p.mixer?.stopAllAction(); };
+  function play(p, name) {
+    if (name === p.playing || !p.clips[name]) return;
+    p.clips[p.playing]?.fadeOut(0.15); p.clips[name].reset().fadeIn(p.playing ? 0.15 : 0).play();
+    p.playing = name; p.history.push(name); if (p.history.length > 200) p.history.shift();
+  }
+  function animate(p, a, dt) {
+    if (!p.mixer) return pose(p.node, a);
+    const name = nav.clipFor(a);
+    play(p, name);
+    const action = p.clips[name];
+    if (action) {
+      // walking and sitting are positioned by what the actor really did, not by the clock
+      const at = name === 'walk_in_place' ? (a.phase / 1.2) % 1 : name === 'sit_down' ? a.sit : name === 'stand_up' ? 1 - a.sit : null;
+      action.paused = at !== null;
+      if (at !== null) action.time = Math.min(at, 0.999) * action.getClip().duration;
+    }
+    p.mixer.update(dt);
+  }
+  const staff = [];
+  function hireStaff() {
+    for (const p of staff.splice(0)) { scene.remove(p.node); p.mixer?.stopAllAction(); if (!p.mixer) dispose(p.node); }
+    for (const [i, s] of (layout.staff ?? []).entries()) {
+      const p = makePerson('#c4552d', true); p.node.position.set(s.x, 0, s.y); p.node.rotation.y = s.h; p.node.name = `staff_${i}`;
+      if (!p.mixer) pose(p.node, { moving: false, phase: 0, sit: 0 });
+      p.role = s.role; scene.add(p.node); staff.push(p);
+    }
+  }
+  hireStaff();
+  if (walk) scene.add(street(W, D));
+  if (walk) scene.background = new THREE.Color('#bfdcee');
+  // staff work only while there is an order to prepare: the simulation replay uses its own frame, other views the shared orders
+  const staffBusy = role => {
+    if (data.label === 'Simulation floor') return (data.agents ?? []).some(a => a.state === 'Waiting for food');
+    const o = window.CafeShell?.orders ?? {};
+    return role === 'till' ? !!(o.ready || o.fresh) : !!o.preparing; // till prints and hands over; kitchen and barista prepare
+  };
+
+  let first = true;
+  function sync() {
+    peopleGroup.visible = data.display?.people !== false;
+    nav.setTargets(layout, g, actors, nav.targets(layout, data.agents ?? [], g));
+    // people already there when the view opens start in place instead of all walking in together
+    if (first || matchMedia('(prefers-reduced-motion: reduce)').matches) for (const a of actors.values()) {
+      if (a.leaving) { actors.delete(a.key); continue; }
+      a.x = a.goal.x; a.y = a.goal.y; a.path = []; a.queued = false;
+      if (a.seat) { a.plan = nav.seatMove(layout, a.seat); a.sit = a.settle = 1; nav.place(a); }
+    }
+    first = first && !(data.agents?.length);
+    wake();
+  }
+
+  function frame(dt) {
+    // slow devices see fewer frames rather than slow-motion people, except through sit and stand transitions
+    const { busy, spent } = nav.advance(layout, g, actors, dt);
+    dt = spent;
+    for (const [key, a] of actors) {
+      let p = people.get(key);
+      if (!p) { p = makePerson(colour(a.type)); p.node.name = `guest_${key}`; people.set(key, p); peopleGroup.add(p.node); p.node.rotation.y = a.heading; }
+      p.node.position.set(a.x, 0, a.y); p.node.visible = !a.queued;
+      const turn = Math.atan2(Math.sin(a.heading - p.node.rotation.y), Math.cos(a.heading - p.node.rotation.y));
+      p.node.rotation.y += a.sit > 0 ? turn : turn * Math.min(1, dt * 10); // exact while sitting: the feet are planted
+      animate(p, a, dt);
+    }
+    for (const [key, p] of people) if (!actors.has(key)) { removePerson(p); people.delete(key); }
+    const shut = document.documentElement.hasAttribute('data-closed'); // shut cafe: nobody, nothing moving
+    peopleGroup.visible = !shut && data.display?.people !== false;
+    for (const p of staff) p.node.visible = !shut;
+    if (shut) return false;
+    for (const p of staff) if (p.mixer) { play(p, staffBusy(p.role) ? 'staff_work' : 'idle_standing'); p.mixer.update(dt); }
+    return busy;
+  }
+
+  // ---- heat and routes ----
+  // Routes a guest would take, computed on the same walkable grid the characters use. Simulated, not observed.
+  let routeCache = null;
+  function routes() {
+    if (routeCache) return routeCache;
+    const door = nav.door(layout), zone = role => layout.pieces.find(p => p.role === role);
+    const wait = nav.waitSeats(layout).map(s => nav.seatMove(layout, s).via);
+    const seats = layout.pieces.filter(p => p.kind === 'table').map(t => nav.seatMove(layout, nav.seatAnchors(layout, t)[0]));
+    const legs = [[door, zone('order')], [door, wait[1]], [door, zone('pickup')], ...seats.map(m => [door, m.via])].filter(l => l[0] && l[1]);
+    routeCache = legs.map(([a, b]) => [a, ...g.route(a, b)]);
+    for (const m of seats) routeCache.push([m.via, m.stand]);
+    return routeCache;
+  }
+  const overlays = new THREE.Group(); scene.add(overlays);
+  function overlay() {
+    overlays.traverse(c => { c.geometry?.dispose(); c.material?.dispose(); }); overlays.clear();
+    if (data.display?.heat) for (const h of data.frame?.heat ?? []) {
+      const m = new THREE.Mesh(new THREE.CircleGeometry(0.23, 12), new THREE.MeshBasicMaterial({ color: h.weight > 3 ? '#c43b2b' : h.weight > 1 ? '#dda12d' : '#68a46e', transparent: true, opacity: 0.72 }));
+      m.rotation.x = -Math.PI / 2; m.position.set(h.x, 0.032, h.y); overlays.add(m);
+    }
+    if (data.display?.paths) for (const path of routes()) overlays.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(path.map(p => new THREE.Vector3(p.x, 0.04, p.y))), new THREE.LineBasicMaterial({ color: '#466d62' })));
+  }
+
+  // ---- cameras ----
+  const ortho = new THREE.OrthographicCamera(-7, 7, 5, -5, 0.1, 60);
+  ortho.position.set(W / 2 - 11, 11, D / 2 + 5); // from the bench side, as on the layout drawing: kitchen left, street right
+  const eye = new THREE.PerspectiveCamera(70, 1, 0.05, 60);
+  eye.rotation.order = 'YXZ';
+  const rig = new THREE.Group(); rig.add(eye); scene.add(rig);
+  let camera = walk ? eye : ortho, orbit = null;
+  if (!walk) {
+    orbit = new OrbitControls(ortho, renderer.domElement);
+    orbit.enableRotate = !props.iso; // Isometric holds the fixed view; 3D can be turned
+    orbit.target.set(W / 2, 0.35, D / 2); orbit.maxPolarAngle = Math.PI * 0.48; orbit.minZoom = 0.55; orbit.maxZoom = 3; orbit.update();
+    orbit.addEventListener('change', () => draw());
+  }
+
+  const spawn = { x: doorX, y: D + 0.7 };
+  const me = { x: spawn.x, y: spawn.y, yaw: 0, pitch: -0.08, f: 0, s: 0, look: null };
+  const solids = nav.solids(layout);
+  const hit = (x, y) => x < 0.18 || x > W - 0.18 || y > D + 2.5 || nav.blocked(layout, x, y, 0.18, solids) ||
+    [...actors.values()].some(a => !a.queued && Math.hypot(a.x - x, a.y - y) < 0.55 && // the camera stays out of other people's bodies
+       Math.hypot(a.x - x, a.y - y) < Math.hypot(a.x - me.x, a.y - me.y));
+  function move(dt) {
+    const sp = 1.4 * dt, sin = Math.sin(me.yaw), cos = Math.cos(me.yaw);
+    const dx = (-sin * me.f + cos * me.s) * sp, dy = (-cos * me.f - sin * me.s) * sp;
+    if (dx && !hit(me.x + dx, me.y)) me.x += dx;
+    if (dy && !hit(me.x, me.y + dy)) me.y += dy;
+    eye.position.set(me.x, 1.6, me.y); eye.rotation.set(me.pitch, me.yaw, 0);
+  }
+  const canvas = renderer.domElement;
+  const down = e => { me.look = { id: e.pointerId, x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); };
+  const drag = e => {
+    if (me.look?.id !== e.pointerId) return;
+    me.yaw += (e.clientX - me.look.x) * 0.005; me.pitch = Math.max(-1.1, Math.min(1.1, me.pitch + (e.clientY - me.look.y) * 0.005));
+    me.look.x = e.clientX; me.look.y = e.clientY;
+  };
+  const up = () => { me.look = null; };
+  if (walk) { canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', drag); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.style.touchAction = 'none'; }
+
+  // ---- render loop: full rate while walking or moving, 12 fps for idle clips, stopped when not visible ----
+  let raf = 0, last = 0, onScreen = true, moving = true, slow = 0, samples = 0;
+  const hidden = () => !renderer.xr.isPresenting && (!onScreen || (!walk && document.documentElement.classList.contains('previewing')));
+  const draw = () => { if (!walk && !raf && !hidden()) renderer.render(scene, camera); };
+  const stop = () => { renderer.setAnimationLoop(null); raf = 0; last = 0; };
+  function tick(time) {
+    if (hidden()) return stop();
+    const calm = !walk && !moving;
+    if (calm && last && time - last < 80) return;
+    const dt = Math.min(1, last ? (time - last) / 1000 : 0.016); last = time;
+    moving = frame(dt);
+    if (walk) { if (renderer.xr.isPresenting) xrFrame(dt); else move(Math.min(0.05, dt)); }
+    renderer.render(scene, camera);
+    // drop resolution once frames stay slow (headsets use foveation instead, in xrFrame)
+    if (!calm && !renderer.xr.isPresenting) {
+      slow += dt; samples++;
+      if (samples === 90) {
+        if (slow / samples > 0.04 && ratio > 0.75) { ratio = Math.max(0.75, ratio - 0.25); renderer.setPixelRatio(ratio); renderer.setSize(el.clientWidth, el.clientHeight); }
+        slow = 0; samples = 0;
+      }
+    }
+    const alive = !document.documentElement.hasAttribute('data-closed') && (people.size || staff.some(p => p.mixer)) && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!walk && !moving && !alive) stop();
+  }
+  const wake = () => { moving = true; if (!raf && !hidden()) { raf = 1; renderer.setAnimationLoop(tick); } };
+  const seen = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) wake(); else stop(); });
+  seen.observe(el);
+
+  const resize = new ResizeObserver(() => {
+    const w = el.clientWidth, h = el.clientHeight;
+    if (!w || !h || renderer.xr.isPresenting) return;
+    const a = w / h, half = Math.max(5.65, 5 / a); // keep the whole room in portrait stages too
+    ortho.left = -half * a; ortho.right = half * a; ortho.top = half; ortho.bottom = -half; ortho.updateProjectionMatrix();
+    eye.aspect = a; eye.updateProjectionMatrix(); renderer.setSize(w, h); draw();
+  });
+  resize.observe(el);
+  const lost = e => { e.preventDefault(); props.onFailure?.(); };
+  canvas.addEventListener('webglcontextlost', lost);
+
+  // ---- WebXR (Quest-style controllers) ----
+  let xr = null, xrFrame = () => {};
+  async function enterVR(onEnd) {
+    const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor'] });
+    renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor');
+    renderer.xr.setFramebufferScaleFactor(0.8); // must be set before the session starts
+    const resetRig = () => { rig.position.set(doorX, 0, D - 0.5); rig.rotation.set(0, 0, 0); };
+    eye.position.set(0, 0, 0); eye.rotation.set(0, 0, 0); resetRig();
+    const marker = new THREE.Mesh(new THREE.RingGeometry(0.14, 0.2, 24), new THREE.MeshBasicMaterial({ color: '#7fe0a0', side: THREE.DoubleSide }));
+    marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
+    // black-out when the real head moves into furniture or a wall
+    const fade = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), new THREE.MeshBasicMaterial({ color: '#000', side: THREE.BackSide, depthTest: false }));
+    fade.renderOrder = 99; fade.visible = false; eye.add(fade);
+    const ray = new THREE.Raycaster(), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), head = new THREE.Vector3(), point = new THREE.Vector3();
+    let aiming = null, turned = false;
+    const free = (x, y) => x > 0.2 && x < W - 0.2 && y < D + 2.5 && !nav.blocked(layout, x, y, 0.2, solids);
+    const controllers = [0, 1].map(i => {
+      const c = renderer.xr.getController(i);
+      const beam = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -2)]), new THREE.LineBasicMaterial({ color: '#ffffff' }));
+      c.add(beam); rig.add(c);
+      const start = () => { aiming = c; };
+      const end = () => {
+        if (aiming === c && marker.visible) {
+          renderer.xr.getCamera().getWorldPosition(head);
+          rig.position.x += marker.position.x - head.x; rig.position.z += marker.position.z - head.z;
+        }
+        aiming = null; marker.visible = false;
+      };
+      c.addEventListener('selectstart', start); c.addEventListener('selectend', end);
+      return { c, beam, start, end };
+    });
+    let frameTime = 1 / 72;
+    xrFrame = dt => {
+      frameTime += (dt - frameTime) * 0.05;
+      renderer.xr.setFoveation(frameTime > 1 / 60 ? 1 : 0.5);
+      renderer.xr.getCamera().getWorldPosition(head);
+      fade.visible = !free(head.x, head.z);
+      if (aiming) {
+        ray.ray.origin.setFromMatrixPosition(aiming.matrixWorld);
+        ray.ray.direction.set(0, 0, -1).transformDirection(aiming.matrixWorld);
+        marker.visible = !!ray.ray.intersectPlane(floor, point) && free(point.x, point.z);
+        if (marker.visible) marker.position.set(point.x, 0.02, point.z);
+      }
+      let stick = 0;
+      for (const source of session.inputSources) {
+        const pad = source.gamepad; if (!pad) continue;
+        if (Math.abs(pad.axes[2] ?? 0) > Math.abs(stick)) stick = pad.axes[2];
+        if (pad.buttons[3]?.pressed) resetRig(); // thumbstick click
+        if (pad.buttons[5]?.pressed) session.end(); // B / Y
+      }
+      if (Math.abs(stick) > 0.7 && !turned) { // 30° snap turn about the head
+        const a = -Math.sign(stick) * Math.PI / 6, off = rig.position.clone().sub(head).setY(0).applyAxisAngle(floor.normal, a);
+        rig.position.set(head.x + off.x, 0, head.z + off.z); rig.rotation.y += a; turned = true;
+      } else if (Math.abs(stick) < 0.3) turned = false;
+    };
+    session.addEventListener('end', () => {
+      xrFrame = () => {}; xr = null; renderer.xr.enabled = false;
+      for (const { c, beam, start, end } of controllers) { c.removeEventListener('selectstart', start); c.removeEventListener('selectend', end); c.remove(beam); beam.geometry.dispose(); rig.remove(c); }
+      scene.remove(marker); eye.remove(fade); rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0);
+      onEnd?.();
+    });
+    xr = session;
+    await renderer.xr.setSession(session);
+    return session;
+  }
+
+  function apply() {
+    labels.visible = data.display?.labels !== false && !walk && !!data.display?.labels;
+    shell.roof ??= (() => { const m = box(scene, W, 0.09, D, '#d7b99b', W / 2, layout.height, D / 2); return m; })();
+    shell.roof.visible = !walk && !!data.display?.roof;
+    ortho.zoom = data.zoom ?? 1; ortho.updateProjectionMatrix();
+    showShell(); overlay(); sync();
+  }
+  apply();
+  const median = list => list.sort((a, b) => a - b)[Math.floor(list.length / 2)];
+
+  const api = {
+    update(next) { data = next; apply(); },
+    move(f, s) { me.f = f; me.s = s; },
+    reset() { Object.assign(me, { x: spawn.x, y: spawn.y, yaw: 0, pitch: -0.08 }); },
+    enterVR,
+    wake,
+    profile,
+    // render cost with the GPU forced to finish; valid even when the browser throttles animation
+    bench(n = 60) {
+      const gl = renderer.getContext(), times = [];
+      for (let i = 0; i < n; i++) { const t = performance.now(); renderer.render(scene, camera); gl.finish(); times.push(performance.now() - t); }
+      return +median(times).toFixed(2);
+    },
+    stats: () => ({ profile, loadMs, pixelRatio: ratio, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
+      geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, jsHeapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null }),
+    // inspection viewpoints for visual checks: eye level in the walkthrough, straight down in the dashboard view
+    look(x, y, yaw, pitch = -0.2, zoom = 3) {
+      if (walk) { Object.assign(me, { x, y, yaw, pitch }); move(0); }
+      else { orbit.target.set(x, 0.5, y); ortho.position.set(x, 12, y + 0.01); ortho.zoom = zoom; ortho.updateProjectionMatrix(); orbit.update(); }
+      renderer.render(scene, camera);
+    },
+    // plan point -> screen pixel, so checks can draw the canonical plan over the render
+    project(x, y, h = 0) {
+      const v = new THREE.Vector3(x, h, y).project(camera), r = canvas.getBoundingClientRect();
+      return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height];
+    },
+    // lets a test step the world without waiting for animation frames
+    advance(seconds, step = 0.05) { for (let t = 0; t < seconds - 1e-6; t += step) frame(step); renderer.render(scene, camera); },
+    routes: () => routes(),
+    clips: () => ({
+      available: Object.fromEntries(Object.entries(character).map(([k, g]) => [k, g.animations.map(a => a.name)])),
+      guests: [...people].map(([key, p]) => ({ key, playing: p.playing, time: p.clips?.[p.playing]?.time, history: p.history })),
+      staff: staff.map(p => ({ role: p.role, playing: p.playing, time: p.clips?.[p.playing]?.time, history: p.history })),
+    }),
+    visible: () => ({ guests: peopleGroup.visible ? people.size : 0, staff: staff.filter(p => p.node.visible).length }),
+    debug: () => ({ actors: [...actors.values()].map(a => ({ settle: a.settle, heading: a.heading, queued: a.queued, active: a.active, left: a.path?.length, goal: a.goal, seat: a.seat?.id, key: a.key, x: a.x, y: a.y, sit: a.sit, moving: a.moving })), me: { x: me.x, y: me.y }, info: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } }),
+    dispose() {
+      dead = true; xr?.end(); stop(); resize.disconnect(); seen.disconnect(); orbit?.dispose();
+      canvas.removeEventListener('webglcontextlost', lost); dispose(scene); loaded.forEach(release); tints.forEach(m => m.dispose());
+      renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); status.remove();
+    },
+  };
+  el.cafe = api;
+  return api;
+}

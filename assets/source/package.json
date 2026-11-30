@@ -1,0 +1,10 @@
+{
+  "name": "angry-toast-asset-source",
+  "private": true,
+  "type": "module",
+  "description": "Editable Three.js procedural modelling, texture, character rig, and GLB export pipeline for Angry Toast Flow.",
+  "dependencies": {
+    "canvas": "^3.2.3",
+    "three": "^0.187.0"
+  }
+}

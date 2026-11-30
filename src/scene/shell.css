@@ -1,0 +1,181 @@
+.staff-flow{display:flex;flex-direction:column;gap:14px;padding:18px}
+.staff-flow h1{margin:0;font-size:30px}.staff-flow h2{font-size:17px;margin:0 0 10px}.staff-flow h3{font-size:13px;margin:12px 0 6px;text-transform:uppercase;color:#74695f}
+.staff-flow h2 small{font-weight:400;font-size:12px;color:#74695f}
+.staff-flow .card{background:#fffdfa;border:1px solid #eae2d8;border-radius:14px;padding:14px;min-width:0}
+.staff-flow .top{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:14px}
+.staff-flow .twin-stage{position:relative;height:380px;border-radius:10px;overflow:hidden;background:#efe6d8}
+.staff-flow .twin-stage canvas{display:block;touch-action:none}
+.staff-flow .qr .code{background:#fff;padding:4px}.staff-flow .qr svg{display:block;width:100%;height:auto}
+.staff-flow .qr a{display:inline-block;min-height:44px;line-height:44px;font-weight:600;color:#912c29}
+.staff-flow .now{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:2px solid #912c29}
+.staff-flow .now b{display:block;font-size:17px}
+.staff-flow .now>p{width:100%}
+.staff-flow ul.tables{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.staff-flow .tables li{display:flex;flex-direction:column;gap:6px;border:1px solid #eae2d8;border-radius:10px;padding:10px}
+.staff-flow .tables button{min-height:52px;font-size:15px}.staff-flow .tables button+button{min-height:44px;background:none;color:#912c29;border:1px solid #912c29}
+.staff-flow .held{margin:0;font-weight:600}
+.staff-flow .till .size{display:none}.staff-flow .till:has(option[value="walk:Dine-in"]:checked) .size{display:flex}
+.staff-flow .till fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px;width:100%}.staff-flow .till legend{font-size:12px;font-weight:600;margin-bottom:4px}
+.sales .source{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}.sales .source p{margin:0;flex:1 1 260px;font-size:13px}
+.sales .tag{display:inline-block;border:1px dashed #b78a2c;background:#fdf3d8;border-radius:6px;padding:0 6px;margin-right:4px}
+.sales input{min-height:44px;font:inherit;max-width:100%}.sales a{line-height:44px;font-weight:600;color:#912c29}
+.sales .figures{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.sales .figures.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sales .figure{display:flex;flex-direction:column;gap:2px}.sales .figure b{font-size:28px;overflow-wrap:anywhere}.sales .figure small,.sales h2 small{color:#74695f;font-weight:400;font-size:12px}
+.sales .queues.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sales .line{display:flex;justify-content:space-between;gap:8px}.sales .hour{display:grid;grid-template-columns:48px 1fr auto;gap:8px;align-items:center}.sales .bar{display:block;height:12px;border-radius:3px;background:#912c29}
+@media(max-width:800px){.sales .figures,.sales .figures.three{grid-template-columns:repeat(2,minmax(0,1fr))}.sales .queues.two{grid-template-columns:minmax(0,1fr)}}
+.staff-flow .till details{width:100%;border:1px solid #eae2d8;border-radius:9px;padding:0 10px}
+.staff-flow .till summary{line-height:44px;font-weight:600;cursor:pointer}.staff-flow .till details div{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:10px}
+.staff-flow .muted{color:#74695f;font-size:12px;overflow-wrap:anywhere;margin:2px 0}
+.staff-flow .sim{margin:0;padding:8px 12px;border:1px dashed #b78a2c;border-radius:8px;background:#fdf3d8;font-size:13px}
+.staff-flow .err{margin:8px 0 0;padding:8px 12px;border-radius:8px;background:#fbe3e1;color:#7c1f1c}
+.staff-flow .board{display:flex;flex-direction:column;gap:14px}
+.staff-flow .queues{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+.staff-flow ul,.staff-flow ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.staff-flow .rows li{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid #eae2d8;border-radius:10px;padding:8px}
+.staff-flow button{min-height:44px;padding:0 12px;border:0;border-radius:9px;background:#912c29;color:#fff;font:600 13px system-ui;cursor:pointer}
+.staff-flow button:focus-visible,.staff-flow select:focus-visible{outline:3px solid #1d6fd6}
+.staff-flow .till{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.staff-flow .till label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600}
+.staff-flow select{min-height:44px;border:1px solid #cfc3b6;border-radius:9px;padding:0 8px;background:#fff;max-width:100%}
+.staff-flow .receipt{background:#fff;border:1px solid #d8d0c4;border-bottom:2px dashed #bdb3a5;padding:10px;font:12px/1.5 ui-monospace,monospace}
+.staff-flow .receipt header{display:flex;justify-content:space-between;gap:6px}.staff-flow .receipt p{margin:4px 0;font-size:14px;font-weight:700}
+.staff-flow .receipt dl{display:grid;grid-template-columns:auto 1fr;gap:0 8px;margin:0 0 6px}.staff-flow .receipt dd{margin:0}
+.staff-flow .receipt.collected{opacity:.6}.staff-flow .receipt.ready{background:#eef8f0}.staff-flow .receipt button{width:100%}
+@media(max-width:1100px){.staff-flow .queues{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:800px){.staff-flow .top{grid-template-columns:minmax(0,1fr)}.staff-flow .qr .code{max-width:200px}.staff-flow .twin-stage{height:300px}}
+.mode-switch{position:fixed;top:11px;right:12px;z-index:60;display:flex;gap:2px;padding:2px;background:#fffdfa;border:1px solid #d9cfc3;border-radius:12px;box-shadow:0 2px 10px #0002}
+.mode-switch button{min-height:40px;min-width:44px;padding:0 11px;border:0;border-radius:9px;background:none;color:#5b4a41;font:600 12px/1 system-ui;cursor:pointer;white-space:nowrap}
+.mode-switch button[aria-pressed="true"]{background:#912c29;color:#fff}
+.mode-switch button:focus-visible,.vr-preview button:focus-visible{outline:3px solid #1d6fd6;outline-offset:1px}
+.mode-switch>*{flex:none}
+.mode-switch select{width:86px!important;margin:0!important;box-shadow:none!important;min-height:40px;border:0;border-radius:9px;background:#f1eae1;color:#5b4a41;font:600 12px system-ui;padding:0 4px}
+.topbar{padding-right:372px}
+/* narrow screens: the switch gets its own strip above the header */
+@media(max-width:1000px){.mode-switch{top:6px;right:8px}.topbar{padding-right:12px!important}#root{padding-top:56px}}
+.orbit .asset-status{position:absolute;left:8px;bottom:30px;font:12px system-ui;background:#fffdfae6;border-radius:6px;padding:3px 7px}
+.asset-status:empty{display:none}
+@media(max-width:720px){
+ .mode-switch{top:6px;right:8px}
+ .topbar{padding-right:12px}
+ .mode-switch button{padding:0 8px}
+ #root{padding-top:56px}
+}
+/* Tab mode: 11-inch iPad targets everywhere; on a larger screen show a centred frame */
+html[data-mode="tab"] button,html[data-mode="tab"] select,html[data-mode="tab"] input:not([type=checkbox]):not([type=radio]){min-height:44px}
+html[data-mode="tab"] label:has(input[type=checkbox]){min-height:44px;display:inline-flex;align-items:center;gap:8px}
+/* Keep the twin, QR and the beginning of the three staff queues in the tablet's first screen. */
+html[data-mode="tab"] .staff-flow{gap:9px;padding:12px}
+html[data-mode="tab"] .staff-flow .top{grid-template-columns:minmax(0,1fr) 184px;gap:10px}
+html[data-mode="tab"] .staff-flow .top{align-items:start}
+html[data-mode="tab"] .staff-flow .twin-stage{height:230px}
+html[data-mode="tab"] .staff-flow .qr .code{max-width:142px;margin:auto}
+html[data-mode="tab"] .staff-flow .qr{font-size:12px}
+html[data-mode="tab"] .staff-flow .qr a{min-height:44px}
+html[data-mode="tab"] .staff-flow .qr .muted{display:none}
+html[data-mode="tab"] .staff-flow .board>.sim{order:0}
+html[data-mode="tab"] .staff-flow .board>.queues{order:1}
+html[data-mode="tab"] .staff-flow .board>.card{order:2}
+html[data-mode="tab"] .staff-flow .queues{gap:10px}
+@media(max-width:900px){
+ html[data-mode="tab"] .staff-flow .top{grid-template-columns:minmax(0,1fr) 174px}
+ html[data-mode="tab"] .staff-flow .twin-stage{height:250px}
+ html[data-mode="tab"] .staff-flow .queues{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){
+ html[data-mode="tab"] .staff-flow .top{grid-template-columns:minmax(0,1fr)}
+ html[data-mode="tab"] .staff-flow .twin-stage{height:240px}
+ html[data-mode="tab"] .staff-flow .qr .code{max-width:160px;margin:0}
+}
+@media(min-width:1230px) and (min-height:700px){
+ html[data-mode="tab"] body{background:#2a2422}
+ html[data-mode="tab"] #root{width:1194px;height:min(834px,calc(100vh - 36px));margin:18px auto;overflow:auto;transform:translateZ(0);background:var(--canvas);border:10px solid #111;border-radius:26px;box-sizing:content-box}
+ html[data-mode="tab"] #root .app{min-height:100%}
+ html[data-mode="tab"] .topbar{padding-right:29px}
+}
+html.previewing{overflow:hidden}
+.vr-preview{position:fixed;inset:0;z-index:50;background:#1d1715;color:#fff;font:14px system-ui}
+.vr-stage{position:absolute;inset:0}
+.vr-stage canvas{display:block;touch-action:none}
+.vr-stage .asset-status{position:absolute;left:12px;top:120px;background:#000b;padding:6px 10px;border-radius:8px}
+.vr-error{position:absolute;inset:40% 20px auto;text-align:center}
+.vr-controls{position:absolute;top:64px;left:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
+.vr-controls>*{pointer-events:auto}
+.vr-controls button,.vr-pad button{min-height:44px;min-width:44px;padding:0 14px;border:0;border-radius:10px;background:#fffdfaee;color:#2d2623;font:600 14px system-ui;touch-action:none;user-select:none;-webkit-user-select:none}
+.vr-controls button:disabled{opacity:.5}
+.vr-why{background:#000a;border-radius:8px;padding:6px 10px;font-size:12px}
+.vr-note{position:absolute;right:12px;bottom:6px;max-width:260px;margin:0;background:#000a;border-radius:8px;padding:6px 10px;font-size:12px}
+.vr-pad{position:absolute;left:14px;bottom:14px;display:grid;grid-template-areas:". w ." "a s d";grid-template-columns:repeat(3,56px);gap:6px}
+.vr-pad button{height:56px;padding:0}
+.vr-controls{top:max(64px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}
+.vr-pad{left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom))}
+.pad-w{grid-area:w}.pad-a{grid-area:a}.pad-s{grid-area:s}.pad-d{grid-area:d}
+@media(max-width:720px){.vr-preview .vr-note{display:none}}
+
+/* Angry Toast identity (docs/BRAND.md): site red and cream, menu-board panels, checked tile. Fonts untouched. */
+:root{--canvas:#fcefcb;--paper:#fff8e6;--line:#efc9a6;--red:#be3520;--deep:#8f2418;--muted:#7a4a3a;--radius:14px;--shadow:none;background:#fcefcb}
+body{background:#fcefcb;color:#33140d}
+.sidebar{background:#8f2418;border-right:6px solid #d33e29}
+.brand-icon{color:#d33e29;background:#fcefcb;box-shadow:none}
+.topbar{background:#fff8e6;border-bottom:10px solid transparent;border-image:repeating-linear-gradient(90deg,#d33e29 0 10px,#fcefcb 10px 20px) 10}
+.card,.btn,.mode-switch{box-shadow:none}
+.card{background:#fff8e6;border:2px solid #d33e29}
+h1{color:#8f2418}
+.btn.primary{background:#be3520}
+.staff-flow .card{background:#fff8e6;border:3px solid #d33e29;border-radius:14px}
+.staff-flow h1,.staff-flow h2{color:#8f2418}
+.staff-flow .now{border-width:5px}
+.staff-flow .tables li,.staff-flow .rows li,.staff-flow .till details{border:1px solid #efc9a6;border-radius:8px;background:#fcefcb}
+.staff-flow button,.staff-flow select,.sales input{border-radius:8px}
+.staff-flow button{background:#be3520}
+.staff-flow .tables button+button{color:#8f2418;border-color:#be3520;background:none}
+.staff-flow .receipt{border-radius:0}
+.staff-flow .sim,.sales .tag{background:#fff8e6}
+.staff-flow .twin-stage{background:#f7e2ae;border-radius:8px}
+.sales .figure b{color:#8f2418}
+
+/* real time, outside opening hours */
+[data-closed] .orbit::after,[data-closed] .vr-stage::after{content:"Closed. Opens 9 am.";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#33140d99;color:#fcefcb;font-size:28px;font-weight:800;pointer-events:none;z-index:5}
+
+/* plainer: no eyebrow labels, no tinted icon chips, no promo box */
+.eyebrow,.metric-icon,.heading-icon,.status-icon,.status-summary span{display:none}
+.metric{min-height:0}
+.status-summary{box-shadow:none}
+
+/* the floor plan SVG is in metres, so a 3px focus ring would be 3 m thick: mark the focused item with its own stroke */
+svg g[tabindex]:focus,svg g[tabindex]:focus-visible,svg [tabindex]:focus,svg:focus,svg:focus-visible{outline:none!important}
+svg g[tabindex]:focus-visible rect,svg g[tabindex]:focus-visible circle,svg g[tabindex]:focus-visible ellipse{stroke:#1d6fd6;stroke-width:.07px}
+
+.guest-toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;max-width:min(560px,90vw);margin:0;padding:12px 18px;border-radius:10px;background:#8f2418;color:#fcefcb;font-weight:700}
+/* till: same short list as the guest page */
+.staff-flow .basket{width:100%}
+.staff-flow .picker .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.staff-flow .picker .tabs button{background:#fcefcb;color:#8f2418;border:2px solid #d33e29;border-radius:99px}
+.staff-flow .picker .tabs button[aria-pressed=true]{background:#be3520;color:#fff}
+.staff-flow .picker h4{margin:10px 0 4px;font-size:12px;text-transform:uppercase;color:#7a4a3a}
+.staff-flow .picker .menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px}
+.staff-flow .picker .menu li{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;border:1px solid #efc9a6;border-radius:8px;padding:4px 8px;font-weight:600;font-size:13px}
+.staff-flow .picker .menu li div{display:flex;gap:4px}
+.staff-flow .picker .cart{margin-top:10px;border-top:3px solid #d33e29;padding-top:8px}
+.staff-flow .picker .cart li{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.staff-flow .picker .cart li button{min-width:44px;font-size:18px}.staff-flow .picker .send{width:100%;min-height:52px;font-size:15px;margin-top:6px}
+.staff-flow .picker .cart p{margin:0;color:#7a4a3a;font-size:13px}
+
+/* polish: one quiet card edge, red kept for the thing to act on; readable small text; themed browser surfaces */
+.card,.staff-flow .card{border:1px solid #e3ac90}
+.staff-flow .now{border:3px solid #d33e29}
+.staff-flow .sim{border:1px solid #e3ac90;border-radius:8px}
+.sales .tag{border:1px solid #be3520;border-radius:99px;padding:1px 8px;background:none;color:#8f2418}
+.sales .figure{border-width:1px}
+.floor-stage,.model-stage,.floor-canvas{background-color:#f7e6bb}
+.legend,.legend *,.model-stage small,.model-stage span,.canvas-tag,.provisional,.demo-footer,.demo-footer *,.eyebrow-chip,.badge,.status-badge,.plan-status,.plan-status *,.floor-note,.floor-note *{font-size:12px!important}
+main small,main .small{font-size:max(12px,1em)}
+body{font-variant-numeric:tabular-nums;caret-color:#be3520;accent-color:#be3520}
+::selection{background:#d33e29;color:#fcefcb}
+:focus-visible{outline:3px solid #1d6fd6;outline-offset:2px}
+h1,h2{text-wrap:balance}
+@media (hover:hover){.staff-flow button:hover,.btn.primary:hover{filter:brightness(1.08)}.staff-flow .tables button+button:hover{background:#fcefcb}}
+.staff-flow button:active{transform:translateY(1px)}
+.staff-flow .qr{text-align:center}.staff-flow .qr .code{background:#fff;border:6px solid #d33e29;border-radius:14px;padding:8px;max-width:220px;margin:0 auto}
+.staff-flow .qr .scan{margin:8px 0 2px;font-weight:700;color:#8f2418}
+
+.text-link,.page-footer,.page-footer *,.data-status,.data-status *,footer,footer *{font-size:12px!important}

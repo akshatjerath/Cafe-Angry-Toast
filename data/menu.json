@@ -1,0 +1,357 @@
+{
+ "source": "Boards in the owner's photos of 2026-11-30 (latest). Parts hidden behind a person were filled from the sandwich board graphic: non-veg sourdough, the sourdough 4-piece prices and the last two chicken/lamb prices.",
+ "groups": [
+  {
+   "group": "Classic hot",
+   "items": [
+    [
+     "Espresso (40ml)",
+     180
+    ],
+    [
+     "Cortado",
+     225
+    ],
+    [
+     "Americano",
+     180
+    ],
+    [
+     "Cappuccino",
+     250
+    ],
+    [
+     "Latte",
+     250
+    ],
+    [
+     "Flat White",
+     250
+    ],
+    [
+     "Hot Mocha",
+     330
+    ],
+    [
+     "Gin Bon Latte",
+     295
+    ]
+   ]
+  },
+  {
+   "group": "Classic cold",
+   "items": [
+    [
+     "Iced Americano",
+     180
+    ],
+    [
+     "Iced Latte",
+     250
+    ],
+    [
+     "House Cold Coffee",
+     350
+    ],
+    [
+     "Iced Mocha",
+     375
+    ],
+    [
+     "Coco Americano",
+     345
+    ],
+    [
+     "Spanish Latte",
+     285
+    ]
+   ]
+  },
+  {
+   "group": "Iced specialty",
+   "items": [
+    [
+     "Oat Milk Latte",
+     325
+    ],
+    [
+     "Filter Cold Coffee",
+     350
+    ],
+    [
+     "Taro Latte",
+     550
+    ],
+    [
+     "Vietnamese Egg Nog",
+     450
+    ],
+    [
+     "Mont Blanc",
+     350
+    ],
+    [
+     "Pandan Coffee",
+     345
+    ],
+    [
+     "Genius Latte",
+     295
+    ],
+    [
+     "Salted Caramel Latte",
+     375
+    ],
+    [
+     "Hazelnut Praline Latte",
+     395
+    ]
+   ]
+  },
+  {
+   "group": "Cold brew",
+   "items": [
+    [
+     "Classic Cold Brew",
+     220
+    ],
+    [
+     "Tonic Cold Brew",
+     375
+    ],
+    [
+     "Coconut Cream Cold Brew",
+     350
+    ],
+    [
+     "Pistachio Cold Brew",
+     525
+    ],
+    [
+     "Vanilla Sweet Cream Cold Brew",
+     250
+    ],
+    [
+     "Protein Cold Brew (mango or vanilla)",
+     450
+    ]
+   ]
+  },
+  {
+   "group": "Matcha",
+   "items": [
+    [
+     "Iced Matcha Oat Latte",
+     400
+    ],
+    [
+     "Iced Taro Matcha",
+     525
+    ],
+    [
+     "Vanilla Matcha",
+     400
+    ],
+    [
+     "Salted Caramel Matcha",
+     480
+    ],
+    [
+     "Coconut Cloud Matcha",
+     450
+    ]
+   ]
+  },
+  {
+   "group": "Jamun drinks",
+   "items": [
+    [
+     "Jamun Brew",
+     350
+    ],
+    [
+     "Jamun Fizz",
+     350
+    ]
+   ]
+  },
+  {
+   "group": "Caffeine free",
+   "items": [
+    [
+     "Iced Chocolate",
+     375
+    ],
+    [
+     "Hot Chocolate",
+     350
+    ]
+   ]
+  },
+  {
+   "group": "Veg, milk bread (eggless)",
+   "items": [
+    [
+     "Mumbai Toastie (2 pcs)",
+     195
+    ],
+    [
+     "Mumbai Toastie (4 pcs)",
+     390
+    ],
+    [
+     "Spinach & Ricotta (2 pcs)",
+     350
+    ],
+    [
+     "Spinach & Ricotta (4 pcs)",
+     700
+    ],
+    [
+     "Thai Paneer (2 pcs)",
+     450
+    ],
+    [
+     "Thai Paneer (4 pcs)",
+     900
+    ],
+    [
+     "Edamame Croquettes (2 pcs)",
+     595
+    ],
+    [
+     "Edamame Croquettes (4 pcs)",
+     1190
+    ],
+    [
+     "Paneer Tikka (2 pcs)",
+     275
+    ],
+    [
+     "Paneer Tikka (4 pcs)",
+     550
+    ]
+   ]
+  },
+  {
+   "group": "Veg, sourdough",
+   "items": [
+    [
+     "Olive & Mushroom Tapenade (2 pcs)",
+     375
+    ],
+    [
+     "Olive & Mushroom Tapenade (4 pcs)",
+     750
+    ],
+    [
+     "Four Cheese & Vindaloo (2 pcs)",
+     395
+    ],
+    [
+     "Four Cheese & Vindaloo (4 pcs)",
+     790
+    ],
+    [
+     "Basil Pesto Burrata (2 pcs)",
+     550
+    ],
+    [
+     "Basil Pesto Burrata (4 pcs)",
+     1100
+    ],
+    [
+     "Avocado Chipotle (2 pcs)",
+     575
+    ],
+    [
+     "Avocado Chipotle (4 pcs)",
+     1150
+    ]
+   ]
+  },
+  {
+   "group": "Non-veg, milk bread (with egg)",
+   "items": [
+    [
+     "Anda Ghotala (2 pcs)",
+     275
+    ],
+    [
+     "Anda Ghotala (4 pcs)",
+     550
+    ],
+    [
+     "Fluffy Egg (2 pcs)",
+     325
+    ],
+    [
+     "Fluffy Egg (4 pcs)",
+     650
+    ],
+    [
+     "Chicken Katsu (2 pcs)",
+     595
+    ],
+    [
+     "Chicken Katsu (4 pcs)",
+     1190
+    ],
+    [
+     "Korean Chicken (2 pcs)",
+     525
+    ],
+    [
+     "Korean Chicken (4 pcs)",
+     1050
+    ],
+    [
+     "Avocado & Chicken (2 pcs)",
+     550
+    ],
+    [
+     "Avocado & Chicken (4 pcs)",
+     1100
+    ],
+    [
+     "Smashed Lamb (2 pcs)",
+     645
+    ],
+    [
+     "Smashed Lamb (4 pcs)",
+     1290
+    ],
+    [
+     "Angry Toast Spicy Chicken (2 pcs)",
+     525
+    ],
+    [
+     "Angry Toast Spicy Chicken (4 pcs)",
+     950
+    ]
+   ]
+  },
+  {
+   "group": "Non-veg, sourdough",
+   "items": [
+    [
+     "Jerk Chicken (2 pcs)",
+     325
+    ],
+    [
+     "Jerk Chicken (4 pcs)",
+     650
+    ]
+   ]
+  },
+  {
+   "group": "Dessert",
+   "items": [
+    [
+     "Honey Butter Toast",
+     225
+    ]
+   ]
+  }
+ ]
+}
