@@ -15,5 +15,11 @@ console.log('draw', JSON.stringify(await b.evaluate(`document.querySelector('.vr
 console.log(close.closest >= 0.36 ? 'PASS' : 'FAIL', 'nobody stands inside anybody', JSON.stringify(close));
 await b.evaluate(`document.querySelector('.vr-stage').cafe.look(2.0, 7.6, -0.75, -0.22)`); await b.evaluate(`QA.wait(1200)`); await b.shot(OUT + 'inside-roaster.png');
 await b.evaluate(`document.querySelector('.vr-stage').cafe.look(2.1, 6.6, 0.15, -0.1)`); await b.evaluate(`QA.wait(1200)`); await b.shot(OUT + 'inside-aisle.png');
+for (const id of ['A', 'B', 'C', 'D']) {
+  await b.evaluate(`[...document.querySelectorAll('.vr-jumps button')].find(x => x.textContent.startsWith('${id} ')).click()`);
+  await b.evaluate(`QA.wait(1200)`);
+  console.log(id, JSON.stringify(await b.evaluate(`document.querySelector('.vr-stage').cafe.where()`)));
+  await b.shot(`${OUT}spot-${id}.png`);
+}
 console.log('errors', b.errors.slice(0, 3));
 await b.close(); site.close();

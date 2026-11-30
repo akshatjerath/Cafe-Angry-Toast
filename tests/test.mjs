@@ -174,6 +174,20 @@ test('two people never stand inside each other', () => {
   }
 });
 
+test('gliding goes through the door, slides along walls and cannot cross counters; the four spots are sensible', () => {
+  const points = nav.viewpoints(plan);
+  assert.deepEqual(points.map(p => p.id), ['A', 'B', 'C', 'D']);
+  for (const p of points) assert.equal(nav.walkable(plan, p.x, p.y), !p.seated, p.id);
+  let at = { x: points[0].x, y: points[0].y };
+  for (let i = 0; i < 100; i++) at = nav.glide(plan, at.x, at.y, 0, -0.05);
+  assert.ok(at.y < plan.depth - 2, `stopped at ${at.y}`); // walked in from the street
+  for (let i = 0; i < 100; i++) at = nav.glide(plan, at.x, at.y, 0.05, 0);
+  assert.ok(at.x < 2.55 - 0.1, `went into the counter: ${at.x}`);
+  let up = { x: points[3].x, y: points[3].y };
+  for (let i = 0; i < 20; i++) up = nav.glide(plan, up.x, up.y, 0.05, 0);
+  assert.ok(nav.walkable(plan, up.x, up.y), 'could not get up from the bench');
+});
+
 test('quality: phones and headsets start low, desktops and iPad standard, a choice wins', () => {
   assert.equal(resolve('auto', { shortSide: 375, userAgent: 'iPhone Mobile' }), 'low');
   assert.equal(resolve('auto', { shortSide: 900, userAgent: 'OculusBrowser/30 VR' }), 'low');

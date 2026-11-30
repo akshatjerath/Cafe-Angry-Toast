@@ -219,6 +219,29 @@ export function advance(layout, g, actors, dt) {
   return { busy, spent };
 }
 
+// ---- walkthrough movement ----
+export const EYE = 1.6, SEATED_EYE = 1.15, GLIDE = 1.3; // metres, metres, metres per second
+// Places to jump to. yaw 0 looks toward the kitchen; -PI/2 looks toward the counter side.
+export function viewpoints(layout) {
+  const door = layout.entranceX ?? layout.width / 2, d = layout.depth;
+  return [
+    { id: 'A', name: 'Outside', x: door, y: d + 1.9, yaw: 0 },
+    { id: 'B', name: 'Door', x: door, y: d - 0.7, yaw: 0 },
+    { id: 'C', name: 'Till', x: 1.95, y: 3.0, yaw: -Math.PI / 2 },
+    { id: 'D', name: 'Bench', x: 0.36, y: 5.55, yaw: -Math.PI / 2, seated: true },
+  ];
+}
+export const walkable = (layout, x, y, boxes = solids(layout)) => x > 0.15 && x < layout.width - 0.15 && y < layout.depth + 2.5 && !blocked(layout, x, y, 0.14, boxes);
+// One gliding step: blocked directions are dropped one at a time, so you slide along a wall instead of stopping.
+// From a spot that is itself solid (sitting on the bench) any step is allowed, so you can always get up.
+export function glide(layout, x, y, dx, dy, boxes = solids(layout)) {
+  const stuck = !walkable(layout, x, y, boxes);
+  const ok = (a, b) => stuck || walkable(layout, a, b, boxes);
+  if (ok(x + dx, y)) x += dx;
+  if (ok(x, y + dy)) y += dy;
+  return { x, y };
+}
+
 export const APART = 0.44; // closer than this and two bodies visibly merge
 // Nudges overlapping standing or walking people apart, never into furniture. People sitting or taking a seat are left
 // to their planned path, so only the other one moves.

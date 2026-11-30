@@ -21,7 +21,7 @@ function open(host, props, fixed) {
     update(next) { props = next; api.update(next); },
     rebuild(quality) { api.dispose(); api = mount(host, { ...props, quality: quality ?? current() }); },
     get profile() { return api.profile; },
-    wake: () => api.wake(), move: (f, s) => api.move(f, s), reset: () => api.reset(), enterVR: done => api.enterVR(done),
+    wake: () => api.wake(), move: (f, s) => api.move(f, s), reset: () => api.reset(), goTo: id => api.goTo(id), enterVR: done => api.enterVR(done),
     dispose() { api.dispose(); views.delete(handle); },
   };
   views.add(handle);
@@ -73,6 +73,9 @@ function openPreview() {
   const reset = el('button', { type: 'button', textContent: 'Reset position', onclick: () => preview.scene.reset() });
   const exit = el('button', { type: 'button', textContent: 'Exit preview', onclick: () => setMode(flat) });
   const pad = el('div', { className: 'vr-pad' });
+  const jumps = el('div', { className: 'vr-jumps' }, ...[['A', 'Outside'], ['B', 'Door'], ['C', 'Till'], ['D', 'Bench']].map(([id, name]) =>
+    el('button', { type: 'button', textContent: `${id} ${name}`, onclick: () => preview.scene.goTo(id) })));
+  jumps.setAttribute('aria-label', 'Jump to a spot');
   const keys = new Set();
   const drive = () => preview?.scene.move((keys.has('w') ? 1 : 0) - (keys.has('s') ? 1 : 0), (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0));
   for (const [k, glyph, name] of [['w', '▲', 'Forward'], ['a', '◀', 'Step left'], ['s', '▼', 'Back'], ['d', '▶', 'Step right']]) {
@@ -90,7 +93,7 @@ function openPreview() {
   };
   const onDown = key(true), onUp = key(false), blur = () => { keys.clear(); drive(); };
   addEventListener('keydown', onDown); addEventListener('keyup', onUp); addEventListener('blur', blur);
-  const root = el('section', { className: 'vr-preview' }, stage, el('div', { className: 'vr-controls' }, vr, why, reset, exit), note, pad);
+  const root = el('section', { className: 'vr-preview' }, stage, el('div', { className: 'vr-controls' }, vr, why, reset, exit), jumps, note, pad);
   root.setAttribute('aria-label', 'VR preview');
   document.body.append(root);
   document.documentElement.classList.add('previewing');
@@ -101,7 +104,7 @@ function openPreview() {
 
   (navigator.xr?.isSessionSupported('immersive-vr') ?? Promise.resolve(false)).catch(() => false).then(ok => {
     vr.disabled = !ok;
-    why.textContent = ok ? 'In headset: trigger = teleport, stick = turn, stick click = reset, B/Y = exit.'
+    why.textContent = ok ? 'Headset: left stick glides, right stick turns, A/X next spot, trigger teleports, B/Y exits.'
       : !isSecureContext ? 'Immersive VR needs HTTPS.' : 'Immersive VR is not supported on this device. Use the walkthrough.';
   });
   vr.onclick = () => {

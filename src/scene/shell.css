@@ -97,6 +97,8 @@ html.previewing{overflow:hidden}
 .vr-stage{position:absolute;inset:0}
 .vr-stage canvas{display:block;touch-action:none}
 .vr-stage .asset-status{position:absolute;left:12px;top:120px;background:#000b;padding:6px 10px;border-radius:8px}
+.vr-jumps{position:absolute;right:12px;top:110px;display:flex;flex-direction:column;gap:8px}
+.vr-jumps button{min-height:44px;min-width:96px;border:0;border-radius:10px;background:#fff8e6;color:#8f2418;font:700 14px system-ui;cursor:pointer}
 .vr-error{position:absolute;inset:40% 20px auto;text-align:center}
 .vr-controls{position:absolute;top:64px;left:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
 .vr-controls>*{pointer-events:auto}

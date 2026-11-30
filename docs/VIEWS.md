@@ -16,3 +16,6 @@ A shared online database (for example Supabase or Firebase) that the tablet writ
 
 ## Street view (VR Preview)
 Drawn in `src/scene/street.js` from the owner's street photo: red front, bilingual sign, bread-shaped board, bamboo balcony with white bougainvillea. Cars, rickshaws, two passers-by and swaying leaves; all stop when the real-time cafe is closed. Neighbouring shops are generic. To spare the headset, the walkthrough draws at most 8 guests; counts elsewhere are unchanged.
+
+## Moving in VR
+Left stick glides (collides with walls, counters and furniture), right stick turns smoothly, A or X steps through A outside, B door, C till, D seated on the bench; trigger still teleports; stick click returns to the door; B or Y exits. The same four spots are buttons on the flat walkthrough.

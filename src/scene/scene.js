@@ -305,14 +305,21 @@ export function mount(el, props) {
     wake();
   }
 
+  const viewer = new THREE.Vector3(); // plan position of the wearer, set every frame
   function frame(dt) {
+    if (walk) {
+      if (renderer.xr.isPresenting) { renderer.xr.getCamera().getWorldPosition(viewer); viewer.y = viewer.z; }
+      else viewer.set(me.x, me.y, 0);
+    }
     // slow devices see fewer frames rather than slow-motion people, except through sit and stand transitions
     const { busy, spent } = nav.advance(layout, g, actors, dt);
     dt = spent;
     for (const [key, a] of actors) {
       let p = people.get(key);
       if (!p) { p = makePerson(colour(a.type)); p.node.name = `guest_${key}`; people.set(key, p); peopleGroup.add(p.node); p.node.rotation.y = a.heading; }
-      p.node.position.set(a.x, 0, a.y); p.node.visible = !a.queued;
+      p.node.position.set(a.x, 0, a.y);
+      // in the walkthrough, someone standing where your head is would fill the view: do not draw them while you are there
+      p.node.visible = !a.queued && !(walk && Math.hypot(a.x - viewer.x, a.y - viewer.y) < 0.6);
       const turn = Math.atan2(Math.sin(a.heading - p.node.rotation.y), Math.cos(a.heading - p.node.rotation.y));
       p.node.rotation.y += a.sit > 0 ? turn : turn * Math.min(1, dt * 10); // exact while sitting: the feet are planted
       animate(p, a, dt);
@@ -367,15 +374,25 @@ export function mount(el, props) {
   const spawn = { x: doorX, y: D + 0.7 };
   const me = { x: spawn.x, y: spawn.y, yaw: 0, pitch: -0.08, f: 0, s: 0, look: null };
   const solids = nav.solids(layout);
-  const hit = (x, y) => x < 0.18 || x > W - 0.18 || y > D + 2.5 || nav.blocked(layout, x, y, 0.18, solids) ||
-    [...actors.values()].some(a => !a.queued && Math.hypot(a.x - x, a.y - y) < 0.55 && // the camera stays out of other people's bodies
-       Math.hypot(a.x - x, a.y - y) < Math.hypot(a.x - me.x, a.y - me.y));
+  // the camera stays out of other people's bodies
+  const near = (x, y) => [...actors.values()].some(a => !a.queued && Math.hypot(a.x - x, a.y - y) < 0.55 &&  Math.hypot(a.x - x, a.y - y) < Math.hypot(a.x - me.x, a.y - me.y));
+  function goTo(id) {
+    const p = nav.viewpoints(layout).find(v => v.id === id);
+    if (!p) return;
+    if (xr) return xrGo(p);
+    Object.assign(me, { x: p.x, y: p.y, yaw: p.yaw, pitch: -0.1, h: p.seated ? nav.SEATED_EYE : nav.EYE });
+    move(0); wake();
+  }
+  let xrGo = () => {};
   function move(dt) {
     const sp = 1.4 * dt, sin = Math.sin(me.yaw), cos = Math.cos(me.yaw);
     const dx = (-sin * me.f + cos * me.s) * sp, dy = (-cos * me.f - sin * me.s) * sp;
-    if (dx && !hit(me.x + dx, me.y)) me.x += dx;
-    if (dy && !hit(me.x, me.y + dy)) me.y += dy;
-    eye.position.set(me.x, 1.6, me.y); eye.rotation.set(me.pitch, me.yaw, 0);
+    if (dx || dy) {
+      me.h = nav.EYE; // moving means standing up
+      const to = nav.glide(layout, me.x, me.y, dx, dy, solids);
+      if (!near(to.x, to.y)) Object.assign(me, to);
+    }
+    eye.position.set(me.x, me.h ?? nav.EYE, me.y); eye.rotation.set(me.pitch, me.yaw, 0);
   }
   const canvas = renderer.domElement;
   const down = e => { me.look = { id: e.pointerId, x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); };
@@ -442,8 +459,22 @@ export function mount(el, props) {
     const fade = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), new THREE.MeshBasicMaterial({ color: '#000', side: THREE.BackSide, depthTest: false, transparent: true, opacity: 0.5 }));
     fade.renderOrder = 99; fade.visible = false; eye.add(fade);
     const ray = new THREE.Raycaster(), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), head = new THREE.Vector3(), point = new THREE.Vector3();
-    let aiming = null, turned = false;
-    const free = (x, y) => x > 0.2 && x < W - 0.2 && y < D + 2.5 && !nav.blocked(layout, x, y, 0.2, solids);
+    let aiming = null, stepped = false, at = 1, seated = false, wanted = null;
+    const free = (x, y) => nav.walkable(layout, x, y, solids);
+    const look = new THREE.Vector3();
+    const heading = () => { renderer.xr.getCamera().getWorldDirection(look); return Math.atan2(-look.x, -look.z); };
+    const turnBy = a => { // about the wearer's head, so the room does not swing away
+      const off = rig.position.clone().sub(head).setY(0).applyAxisAngle(floor.normal, a);
+      rig.position.set(head.x + off.x, rig.position.y, head.z + off.z); rig.rotation.y += a; rig.updateMatrixWorld(true);
+    };
+    xrGo = p => { wanted = p; };
+    const arrive = p => {
+      turnBy(p.yaw - heading());
+      rig.position.x += p.x - head.x; rig.position.z += p.y - head.z;
+      // sitting lowers the world to a seated eye height whatever the wearer's real height is
+      rig.position.y = p.seated ? Math.min(0, nav.SEATED_EYE - (head.y - rig.position.y)) : 0;
+      seated = !!p.seated; rig.updateMatrixWorld(true);
+    };
     const controllers = [0, 1].map(i => {
       const c = renderer.xr.getController(i);
       const beam = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -2)]), new THREE.LineBasicMaterial({ color: '#ffffff' }));
@@ -465,29 +496,39 @@ export function mount(el, props) {
       renderer.xr.setFoveation(frameTime > 1 / 60 ? 1 : 0.5);
       renderer.xr.getCamera().getWorldPosition(head);
       if (settle > 0 && --settle === 0) { // the head may be metres from the guardian centre: move the room to fit
-        rig.position.x += spot.x - head.x; rig.position.z += spot.y - head.z;
-        rig.updateMatrixWorld(true); head.x = spot.x; head.z = spot.y;
+        arrive(nav.viewpoints(layout)[1]); at = 1; renderer.xr.getCamera().getWorldPosition(head);
       }
-      fade.visible = !settle && !free(head.x, head.z); // dims, never blacks out
+      if (wanted && !settle) { arrive(wanted); wanted = null; renderer.xr.getCamera().getWorldPosition(head); }
+      fade.visible = !settle && !seated && !free(head.x, head.z); // dims, never blacks out
       if (aiming) {
         ray.ray.origin.setFromMatrixPosition(aiming.matrixWorld);
         ray.ray.direction.set(0, 0, -1).transformDirection(aiming.matrixWorld);
         marker.visible = !!ray.ray.intersectPlane(floor, point) && free(point.x, point.z);
         if (marker.visible) marker.position.set(point.x, 0.02, point.z);
       }
-      let stick = 0;
+      let walkX = 0, walkY = 0, turn = 0, next = false;
       for (const source of session.inputSources) {
         const pad = source.gamepad; if (!pad) continue;
-        if (Math.abs(pad.axes[2] ?? 0) > Math.abs(stick)) stick = pad.axes[2];
-        if (pad.buttons[3]?.pressed) resetRig(); // thumbstick click
+        const x = pad.axes[2] ?? 0, y = pad.axes[3] ?? 0;
+        if (source.handedness === 'right') turn = x; else { walkX = x; walkY = y; }
+        if (pad.buttons[3]?.pressed) { resetRig(); seated = false; } // thumbstick click
+        if (pad.buttons[4]?.pressed) next = true; // A / X
         if (pad.buttons[5]?.pressed) session.end(); // B / Y
       }
-      if (Math.abs(stick) > 0.7 && !turned) { // 30° snap turn about the head
-        const a = -Math.sign(stick) * Math.PI / 6, off = rig.position.clone().sub(head).setY(0).applyAxisAngle(floor.normal, a);
-        rig.position.set(head.x + off.x, 0, head.z + off.z); rig.rotation.y += a; turned = true;
-      } else if (Math.abs(stick) < 0.3) turned = false;
+      if (next && !stepped) { const points = nav.viewpoints(layout); at = (at + 1) % points.length; wanted = points[at]; }
+      stepped = next;
+      if (Math.abs(turn) > 0.25) turnBy(-turn * 1.2 * dt); // smooth turn, about 70 degrees a second
+      if (Math.hypot(walkX, walkY) > 0.2) {
+        if (seated) { seated = false; rig.position.y = 0; }
+        const yaw = heading(), step = nav.GLIDE * Math.min(dt, 0.05); // stick forward is -y
+        const dx = (-Math.sin(yaw) * -walkY + Math.cos(yaw) * walkX) * step;
+        const dz = (-Math.cos(yaw) * -walkY - Math.sin(yaw) * walkX) * step;
+        const to = nav.glide(layout, head.x, head.z, dx, dz, solids);
+        rig.position.x += to.x - head.x; rig.position.z += to.y - head.z;
+      }
     };
     session.addEventListener('end', () => {
+      xrGo = () => {};
       xrFrame = () => {}; xr = null; renderer.xr.enabled = false;
       for (const { c, beam, start, end } of controllers) { c.removeEventListener('selectstart', start); c.removeEventListener('selectend', end); c.remove(beam); beam.geometry.dispose(); rig.remove(c); }
       scene.remove(marker); eye.remove(fade); rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0);
@@ -511,7 +552,9 @@ export function mount(el, props) {
   const api = {
     update(next) { data = next; apply(); },
     move(f, s) { me.f = f; me.s = s; },
-    reset() { Object.assign(me, { x: spawn.x, y: spawn.y, yaw: 0, pitch: -0.08 }); },
+    reset() { Object.assign(me, { x: spawn.x, y: spawn.y, yaw: 0, pitch: -0.08, h: nav.EYE }); },
+    goTo, points: () => nav.viewpoints(layout),
+    where: () => ({ x: +me.x.toFixed(2), y: +me.y.toFixed(2), h: me.h ?? nav.EYE }),
     enterVR,
     wake,
     profile,
