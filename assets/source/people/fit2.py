@@ -1,4 +1,4 @@
-import bpy, os, math, mathutils
+import bmesh, bpy, os, math, mathutils
 S = os.path.dirname(os.path.abspath(__file__))
 CONV, OUT = os.path.join(S, 'converted'), os.path.join(S, 'appfit')
 os.makedirs(OUT, exist_ok=True)
@@ -124,6 +124,16 @@ def sip(arm, actions):
         for f, v in points: c.keyframe_points.insert(f, v)
     actions['seated_drink'] = (act, 1)
 
+# his short hair is already painted on the head; the loose card over it reads as a black lid floating above
+NO_CARDS = {'Male_Adult_08'}
+
+def drop_cards(objs):
+    for o in [o for o in objs if o.type == 'MESH']:
+        slots = [i for i, m in enumerate(o.data.materials) if 'opacity' in m.name.lower()]
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in slots], context='FACES')
+        bm.to_mesh(o.data); bm.free()
+
 def fit(name):
     global CURRENT
     CURRENT = name
@@ -133,6 +143,7 @@ def fit(name):
     arm = next(o for o in objs if o.type == 'ARMATURE')
     dress(objs, os.path.join(CONV, name))
     for o in objs: o.animation_data_clear()
+    if name in NO_CARDS: drop_cards(objs)
     global ROOT
     prefix = arm.name.split('.')[0]  # adults are Bip01, children Bip02; the move files are all Bip01
     ROOT = prefix + ' Pelvis'
