@@ -31,3 +31,6 @@ site/
 # paraphrased interview notes: keep private
 /docs/COGNITIVE_LOAD.md
 /docs/RELEASE_QA.md
+
+# python cache
+__pycache__/

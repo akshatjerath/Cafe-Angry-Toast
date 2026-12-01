@@ -31,6 +31,10 @@ test('simulation code unchanged: same results as the original app on the origina
   assert.deepEqual(run(read('site/index.html')), run(read('src/recovered/app.original.html')));
 });
 
+test('headset pose is read from the camera on the rig, never the parentless XR camera', () => {
+  assert.doesNotMatch(read('src/scene/scene.js'), /xr.getCamera().getWorld/);
+});
+
 test('every simulated group in a rush replay gets its people drawn', () => {
   const html = read('site/index.html');
   const src = html.slice(html.indexOf('function attachFlowSimulation'), html.indexOf('class FlowDemoWorker'));

@@ -108,7 +108,7 @@ function openPreview() {
       : !isSecureContext ? 'Immersive VR needs HTTPS.' : 'Immersive VR is not supported on this device. Use the walkthrough.';
   });
   vr.onclick = () => {
-    if (preview.scene.profile !== 'low') preview.scene.rebuild('low'); // headsets always start on the light assets
+    if (setting !== 'high' && preview.scene.profile !== 'low') preview.scene.rebuild('low'); // headsets start on the light assets unless High is picked
     preview.scene.enterVR().catch(err => { why.textContent = `Could not start VR: ${err.message}`; });
   };
 }

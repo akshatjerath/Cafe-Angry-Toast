@@ -40,8 +40,11 @@ export function buildStreet(W, D) {
   for (let x = -18; x <= 22; x += 2.4) box(1.1, 0.012, 0.11, '#e9e4d4', x, -0.128, D + 4.95, 0.004);
   box(44, 0.06, 1.7, '#a79d90', mid, -0.12, D + 8.3, 0.01);
 
+  // zebra crossing from the door
+  for (let z = D + 2.8; z <= D + 7.1; z += 0.55) box(1.5, 0.012, 0.28, '#e9e4d4', mid + 2.6, -0.126, z, 0.004);
+
   // ---- the cafe building above and beside the shop ----
-  const red = '#a5372d', cream = '#e7ddc8', steel = '#4a4d52', bamboo = ['#6e5333', '#86683f', '#5c442b'];
+  const red = '#b8382a', cream = '#f3e6c6', steel = '#4a4d52', bamboo = ['#6e5333', '#86683f', '#5c442b'];
   box(W + 1.3, 0.18, 0.5, red, mid, 3.12, front + 0.14); // ledge over the sign
   box(0.55, 3.2, 0.2, red, -0.34, 1.5, front); box(0.9, 3.2, 0.2, red, W + 0.5, 1.5, front); // side piers
   for (let x = -0.55; x < W + 0.95; x += 0.075) put(new THREE.CylinderGeometry(0.022, 0.024, 0.92, 6), bamboo[Math.floor(Math.abs(x * 40)) % 3], x, 3.66, front + 0.3);
@@ -102,7 +105,7 @@ export function buildStreet(W, D) {
   for (const [x, z, h] of [[mid - 5.4, D + 2.0, 2.3], [mid + 6.2, D + 2.0, 2.5], [mid - 8.8, D + 8.3, 2.7], [mid - 1.6, D + 8.3, 2.4], [mid + 5.2, D + 8.3, 2.8]]) tree(x, z, h);
 
   // ---- neighbours and the far side of the road ----
-  const fronts = ['#d9a066', '#c9cfd6', '#b5654a', '#e4d7b8', '#8fa9a0', '#cdb4a0', '#a9b7c9'];
+  const fronts = ['#dcc39c', '#cbd0cf', '#c79f86', '#e8ddc4', '#a9bcb1', '#d6c0ae', '#b4c0cb'];
   const shop = (x, z, face, w, h, i) => {
     box(w - 0.08, h, 1.8, fronts[i % fronts.length], x, h / 2 - 0.1, z, 0.08);
     box(w - 0.7, 1.5, 0.08, '#33424f', x, 0.85, z + face * 0.9);
@@ -122,21 +125,48 @@ export function buildStreet(W, D) {
   put(new THREE.CylinderGeometry(0.2, 0.15, 0.32, 8), '#b5654a', W + 1.15, 0.06, D + 0.45);
 
   // ---- vehicles that drive along the road ----
+  // one speed per lane, so nothing catches up with the vehicle ahead; both lanes clear the parked car
   const wheels = [];
+  // side outline pushed out to the car's width, with a small bevel so the edges catch light
+  const profile = (points, width) => {
+    const s = new THREE.Shape(); s.moveTo(...points[0]);
+    for (const p of points.slice(1)) p.length === 4 ? s.quadraticCurveTo(...p) : s.lineTo(...p);
+    return new THREE.ExtrudeGeometry(s, { depth: width - 0.1, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 2, curveSegments: 6 }).translate(0, 0, -(width - 0.1) / 2);
+  };
+  const disc = (r, depth) => new THREE.CylinderGeometry(r, r, depth, 18).rotateX(Math.PI / 2);
+  // one mesh per colour for each vehicle body, to keep headset draw calls low; wheels stay separate so they spin
+  const bake = g => {
+    const byMat = new Map();
+    for (const m of g.children.filter(c => c.isMesh)) {
+      m.updateMatrix();
+      const geo = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrix);
+      (byMat.get(m.material) ?? byMat.set(m.material, []).get(m.material)).push(geo);
+      m.geometry.dispose(); g.remove(m);
+    }
+    for (const [material, list] of byMat) { g.add(new THREE.Mesh(mergeGeometries(list), material)); for (const x of list) x.dispose(); }
+    return g;
+  };
   const wheel = (parent, x, z, r) => {
     const w = new THREE.Group(); w.position.set(x, r - 0.14, z);
-    part(w, new THREE.CylinderGeometry(r, r, 0.17, 12).rotateX(Math.PI / 2), '#1c1d20', 0, 0, 0);
-    part(w, new THREE.BoxGeometry(r * 1.2, r * 0.25, 0.19), '#9aa0a4', 0, 0, 0);
+    part(w, disc(r, 0.17), '#1c1d20', 0, 0, 0);
+    part(w, disc(r * 0.6, 0.18), '#c3c7cb', 0, 0, 0);
+    for (const a of [0, Math.PI / 3, -Math.PI / 3]) part(w, new THREE.BoxGeometry(r * 1.05, r * 0.14, 0.19), '#6f757b', 0, 0, 0).rotation.z = a;
     parent.add(w); wheels.push({ w, r });
   };
   const car = colour => {
     const g = new THREE.Group();
-    part(g, block(2.5, 0.5, 1.2, 0.2), colour, 0, 0.46, 0);
-    part(g, block(1.45, 0.52, 1.12, 0.24), colour, -0.18, 0.9, 0);
-    part(g, block(1.28, 0.3, 1.15, 0.1), '#2c3a46', -0.18, 0.95, 0);
-    for (const z of [-0.4, 0.4]) { part(g, block(0.07, 0.12, 0.22, 0.03), '#fff3c4', 1.26, 0.52, z); part(g, block(0.06, 0.12, 0.2, 0.03), '#c8342a', -1.26, 0.52, z); }
-    for (const x of [-0.82, 0.82]) for (const z of [-0.58, 0.58]) wheel(g, x, z, 0.3);
-    return g;
+    part(g, profile([[-1.24, 0.28], [1.22, 0.28], [1.3, 0.3, 1.28, 0.5], [1.26, 0.68, 1.16, 0.7], [0.5, 0.76], [-0.95, 0.78], [-1.24, 0.72], [-1.31, 0.66, -1.3, 0.45]], 1.2), colour, 0, 0, 0);
+    part(g, profile([[-0.92, 0.74], [0.56, 0.74], [0.18, 1.17], [0.02, 1.25, -0.2, 1.25], [-0.54, 1.25, -0.66, 1.18]], 1.06), colour, 0, 0, 0);
+    // glass stands a little proud of the cabin sides; the gap between the two panes is the door pillar
+    part(g, profile([[-0.2, 0.82], [0.43, 0.82], [0.14, 1.13], [-0.2, 1.16]], 1.1), '#24313d', 0, 0, 0);
+    part(g, profile([[-0.78, 0.82], [-0.3, 0.82], [-0.3, 1.16], [-0.62, 1.12]], 1.1), '#24313d', 0, 0, 0);
+    part(g, block(0.04, 0.5, 0.92, 0.01), '#38505f', 0.4, 0.97, 0).rotation.z = 0.72; // windscreen
+    for (const x of [-1.27, 1.27]) part(g, block(0.12, 0.16, 1.16, 0.05), '#33363b', x, 0.36, 0);
+    for (const x of [-1.34, 1.34]) part(g, block(0.02, 0.09, 0.34, 0.005), '#f4f1e6', x, 0.38, 0);
+    for (const z of [-0.4, 0.4]) { part(g, block(0.07, 0.1, 0.24, 0.03), '#fff3c4', 1.29, 0.56, z); part(g, block(0.06, 0.12, 0.22, 0.03), '#c8342a', -1.29, 0.6, z); }
+    for (const z of [-0.63, 0.63]) part(g, block(0.1, 0.09, 0.12, 0.03), colour, 0.46, 0.82, z);
+    for (const x of [-0.82, 0.82]) for (const z of [-0.58, 0.58]) { part(g, disc(0.37, 0.05), '#25262a', x, 0.16, z * 1.02); wheel(g, x, z * 1.07, 0.3); }
+    return bake(g);
   };
   const rickshaw = () => { // black and yellow, as on Mumbai streets
     const g = new THREE.Group();
@@ -148,14 +178,14 @@ export function buildStreet(W, D) {
     part(g, block(0.06, 0.42, 0.8, 0.02), '#7d98ab', 0.72, 1.18, 0);
     part(g, new THREE.CylinderGeometry(0.07, 0.07, 0.05, 10).rotateZ(Math.PI / 2), '#fff3c4', 1.2, 0.68, 0);
     wheel(g, 1.0, 0, 0.23); for (const z of [-0.52, 0.52]) wheel(g, -0.55, z, 0.25);
-    return g;
+    return bake(g);
   };
-  for (const [make, x, z, speed] of [[() => car('#cfd3d8'), -9, D + 3.7, 2.6], [rickshaw, 3, D + 3.9, 2.0], [() => car('#27577f'), 8, D + 6.15, -3.1], [rickshaw, -6, D + 6.0, -2.2]]) {
+  for (const [make, x, z, speed] of [[() => car('#e9e6df'), -9, D + 4.4, 2.4], [rickshaw, 3, D + 4.4, 2.4], [() => car('#1f6f78'), 8, D + 5.95, -2.6], [rickshaw, -6, D + 5.95, -2.6]]) {
     const g = make(); g.position.set(x, -0.1, z); if (speed < 0) g.rotation.y = Math.PI;
     group.add(g); moving.push({ g, speed, z });
   }
   // a parked car outside the door, as in the photo
-  const parked = car('#9aa1a8'); parked.position.set(-2.6, -0.1, D + 2.95); group.add(parked);
+  const parked = car('#8f2418'); parked.position.set(-2.6, -0.1, D + 2.95); group.add(parked);
 
   for (const [colour, list] of still) {
     const mesh = new THREE.Mesh(mergeGeometries(list), mat(colour));
@@ -168,7 +198,7 @@ export function buildStreet(W, D) {
     t += dt;
     for (const v of moving) {
       v.g.position.x += v.speed * dt;
-      if (v.g.position.x > 24) v.g.position.x = -20; else if (v.g.position.x < -20) v.g.position.x = 24;
+      if (v.g.position.x > 24) v.g.position.x -= 44; else if (v.g.position.x < -20) v.g.position.x += 44; // keeps the gap
       v.g.position.y = -0.1 + Math.sin(t * 11 + v.z) * 0.006; // a little engine shake
     }
     for (const { w, r } of wheels) if (w.parent !== parked) w.rotation.z -= (dt * 2.4) / r * (w.parent.rotation.y ? -1 : 1);

@@ -266,8 +266,14 @@ export function mount(el, props) {
   const street = walk ? buildStreet(W, D) : null, passers = [];
   if (street) {
     scene.add(street.group);
-    scene.background = new THREE.Color('#bfdcee');
-    for (const [colour, x, z, way] of [['#3b6ea5', -4, D + 1.5, 1], ['#6a8f4e', 9, D + 1.9, -1]]) {
+    const sky = Object.assign(document.createElement('canvas'), { width: 4, height: 256 });
+    const ink = sky.getContext('2d'), fade = ink.createLinearGradient(0, 0, 0, 256);
+    for (const [at, colour] of [[0, '#6ea8d8'], [0.45, '#bcd9ea'], [0.55, '#f4e4cc'], [1, '#f4e4cc']]) fade.addColorStop(at, colour);
+    ink.fillStyle = fade; ink.fillRect(0, 0, 4, 256);
+    scene.background = Object.assign(new THREE.CanvasTexture(sky), { colorSpace: THREE.SRGBColorSpace,
+      mapping: THREE.EquirectangularReflectionMapping }); // wraps round the viewer, so the horizon stays level in a headset
+    scene.fog = new THREE.Fog('#f4e4cc', 18, 48); // far ends of the road melt into the horizon
+    for (const [colour, x, z, way] of [['#3b6ea5', -4, D + 1.05, 1], ['#6a8f4e', 9, D + 1.55, -1]]) {
       const p = makePerson(colour); p.node.position.set(x, -0.09, z); p.node.rotation.y = way * Math.PI / 2; street.group.add(p.node);
       passers.push({ p, way, actor: { moving: true, phase: 0, sit: 0, settle: 0 } });
     }
@@ -276,6 +282,9 @@ export function mount(el, props) {
     if (!street) return;
     street.update(dt);
     for (const { p, way, actor } of passers) {
+      const ahead = (viewer.x - p.node.position.x) * way; // passers wait rather than walk through the wearer
+      actor.moving = !(walk && ahead > 0 && ahead < 0.7 && Math.abs(viewer.y - p.node.position.z) < 0.5);
+      if (!actor.moving) { animate(p, actor, dt); continue; }
       p.node.position.x += way * 0.9 * dt; actor.phase += 0.9 * dt;
       if (p.node.position.x > 12) p.node.position.x = -9; else if (p.node.position.x < -9) p.node.position.x = 12;
       animate(p, actor, dt);
@@ -308,7 +317,7 @@ export function mount(el, props) {
   const viewer = new THREE.Vector3(); // plan position of the wearer, set every frame
   function frame(dt) {
     if (walk) {
-      if (renderer.xr.isPresenting) { renderer.xr.getCamera().getWorldPosition(viewer); viewer.y = viewer.z; }
+      if (renderer.xr.isPresenting) { eye.getWorldPosition(viewer); viewer.y = viewer.z; }
       else viewer.set(me.x, me.y, 0);
     }
     // slow devices see fewer frames rather than slow-motion people, except through sit and stand transitions
@@ -375,7 +384,7 @@ export function mount(el, props) {
   const me = { x: spawn.x, y: spawn.y, yaw: 0, pitch: -0.08, f: 0, s: 0, look: null };
   const solids = nav.solids(layout);
   // the camera stays out of other people's bodies
-  const near = (x, y) => [...actors.values()].some(a => !a.queued && Math.hypot(a.x - x, a.y - y) < 0.55 &&  Math.hypot(a.x - x, a.y - y) < Math.hypot(a.x - me.x, a.y - me.y));
+  const near = (x, y, from = me) => [...actors.values()].some(a => !a.queued && Math.hypot(a.x - x, a.y - y) < 0.55 &&  Math.hypot(a.x - x, a.y - y) < Math.hypot(a.x - from.x, a.y - from.y));
   function goTo(id) {
     const p = nav.viewpoints(layout).find(v => v.id === id);
     if (!p) return;
@@ -462,7 +471,8 @@ export function mount(el, props) {
     let aiming = null, stepped = false, at = 1, seated = false, wanted = null;
     const free = (x, y) => nav.walkable(layout, x, y, solids);
     const look = new THREE.Vector3();
-    const heading = () => { renderer.xr.getCamera().getWorldDirection(look); return Math.atan2(-look.x, -look.z); };
+    // not renderer.xr.getCamera(): it has no parent, so asking it for a world pose ignores where the rig is
+    const heading = () => { eye.getWorldDirection(look); return Math.atan2(-look.x, -look.z); };
     const turnBy = a => { // about the wearer's head, so the room does not swing away
       const off = rig.position.clone().sub(head).setY(0).applyAxisAngle(floor.normal, a);
       rig.position.set(head.x + off.x, rig.position.y, head.z + off.z); rig.rotation.y += a; rig.updateMatrixWorld(true);
@@ -482,7 +492,7 @@ export function mount(el, props) {
       const start = () => { aiming = c; };
       const end = () => {
         if (aiming === c && marker.visible) {
-          renderer.xr.getCamera().getWorldPosition(head);
+          eye.getWorldPosition(head);
           rig.position.x += marker.position.x - head.x; rig.position.z += marker.position.z - head.z;
         }
         aiming = null; marker.visible = false;
@@ -494,11 +504,11 @@ export function mount(el, props) {
     xrFrame = dt => {
       frameTime += (dt - frameTime) * 0.05;
       renderer.xr.setFoveation(frameTime > 1 / 60 ? 1 : 0.5);
-      renderer.xr.getCamera().getWorldPosition(head);
+      eye.getWorldPosition(head);
       if (settle > 0 && --settle === 0) { // the head may be metres from the guardian centre: move the room to fit
-        arrive(nav.viewpoints(layout)[1]); at = 1; renderer.xr.getCamera().getWorldPosition(head);
+        arrive(nav.viewpoints(layout)[1]); at = 1; eye.getWorldPosition(head);
       }
-      if (wanted && !settle) { arrive(wanted); wanted = null; renderer.xr.getCamera().getWorldPosition(head); }
+      if (wanted && !settle) { arrive(wanted); wanted = null; eye.getWorldPosition(head); }
       fade.visible = !settle && !seated && !free(head.x, head.z); // dims, never blacks out
       if (aiming) {
         ray.ray.origin.setFromMatrixPosition(aiming.matrixWorld);
@@ -524,7 +534,7 @@ export function mount(el, props) {
         const dx = (-Math.sin(yaw) * -walkY + Math.cos(yaw) * walkX) * step;
         const dz = (-Math.cos(yaw) * -walkY - Math.sin(yaw) * walkX) * step;
         const to = nav.glide(layout, head.x, head.z, dx, dz, solids);
-        rig.position.x += to.x - head.x; rig.position.z += to.y - head.z;
+        if (!near(to.x, to.y, { x: head.x, y: head.z })) { rig.position.x += to.x - head.x; rig.position.z += to.y - head.z; }
       }
     };
     session.addEventListener('end', () => {
