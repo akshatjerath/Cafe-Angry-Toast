@@ -1,5 +1,7 @@
 # Who each view is for (owner's direction, 2026-12-01)
 
+Tab and General show the same pages and controls, at full size; Tab only enlarges touch targets (owner's call, 2026-12-01).
+
 | View | User | Where | State today |
 |---|---|---|---|
 | **Tab** (main) | staff, daily operations | in the café | works on one device |

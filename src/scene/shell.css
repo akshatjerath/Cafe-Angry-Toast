@@ -60,7 +60,7 @@
  .mode-switch button{padding:0 8px}
  #root{padding-top:56px}
 }
-/* Tab mode: 11-inch iPad targets everywhere; on a larger screen show a centred frame */
+/* Tab mode: 11-inch iPad touch targets everywhere, full size */
 html[data-mode="tab"] button,html[data-mode="tab"] select,html[data-mode="tab"] input:not([type=checkbox]):not([type=radio]){min-height:44px}
 html[data-mode="tab"] label:has(input[type=checkbox]){min-height:44px;display:inline-flex;align-items:center;gap:8px}
 /* Keep the twin, QR and the beginning of the three staff queues in the tablet's first screen. */
@@ -72,9 +72,6 @@ html[data-mode="tab"] .staff-flow .qr .code{max-width:142px;margin:auto}
 html[data-mode="tab"] .staff-flow .qr{font-size:12px}
 html[data-mode="tab"] .staff-flow .qr a{min-height:44px}
 html[data-mode="tab"] .staff-flow .qr .muted{display:none}
-html[data-mode="tab"] .staff-flow .board>.sim{order:0}
-html[data-mode="tab"] .staff-flow .board>.queues{order:1}
-html[data-mode="tab"] .staff-flow .board>.card{order:2}
 html[data-mode="tab"] .staff-flow .queues{gap:10px}
 @media(max-width:900px){
  html[data-mode="tab"] .staff-flow .top{grid-template-columns:minmax(0,1fr) 174px}
@@ -85,12 +82,6 @@ html[data-mode="tab"] .staff-flow .queues{gap:10px}
  html[data-mode="tab"] .staff-flow .top{grid-template-columns:minmax(0,1fr)}
  html[data-mode="tab"] .staff-flow .twin-stage{height:240px}
  html[data-mode="tab"] .staff-flow .qr .code{max-width:160px;margin:0}
-}
-@media(min-width:1230px) and (min-height:700px){
- html[data-mode="tab"] body{background:#2a2422}
- html[data-mode="tab"] #root{width:1194px;height:min(834px,calc(100vh - 36px));margin:18px auto;overflow:auto;transform:translateZ(0);background:var(--canvas);border:10px solid #111;border-radius:26px;box-sizing:content-box}
- html[data-mode="tab"] #root .app{min-height:100%}
- html[data-mode="tab"] .topbar{padding-right:29px}
 }
 html.previewing{overflow:hidden}
 .vr-preview{position:fixed;inset:0;z-index:50;background:#1d1715;color:#fff;font:14px system-ui}
@@ -182,15 +173,6 @@ h1,h2{text-wrap:balance}
 
 .text-link,.page-footer,.page-footer *,.data-status,.data-status *,footer,footer *{font-size:12px!important}
 
-/* Two jobs, two screens. Tab = staff in the shop: daily pages only. General = someone watching: no controls that change the cafe. */
-html[data-mode="tab"] .sidebar :is(button[aria-label="Crowd Simulation"],button[aria-label="Table Rearrangement"],button[aria-label="Performance"],button[aria-label="Setup & Research"]),
-html[data-mode="tab"] .sidebar-bottom{display:none}
-html[data-mode="general"] .sidebar button[aria-label="Guest Flow"],
-html[data-mode="general"] .card.quick,
-html[data-mode="general"] .day-controls .btn.primary,
-html[data-mode="general"] .staff-flow:not(.sales) :is(.now button,.till,.receipt button,.rows button){display:none}
-html[data-mode="general"] .section-intro p::after{content:" Watching only. Choose Tab to run the shop."}
-html[data-mode="tab"] .section-intro p::after{content:" Staff screen."}
 /* a bigger floor */
 .model-stage{min-height:min(620px,72vh)}
 @media(max-width:600px){.model-stage{min-height:420px}}
@@ -201,6 +183,10 @@ html[data-mode="tab"] .section-intro p::after{content:" Staff screen."}
 
 /* one clean pill: no double edge, even padding, matching corners */
 .mode-switch{border:0;border-radius:999px;padding:4px;gap:2px;background:#fff8e6;box-shadow:0 0 0 1px #e3ac90!important}
-.mode-switch button{border-radius:999px;min-height:38px}
-.mode-switch select{border:0!important;border-radius:999px!important;margin:0 0 0 2px!important;background-color:#fcefcb!important;min-height:38px}
+.mode-switch button{border-radius:999px;min-height:40px}
+.mode-switch select{border:0!important;border-radius:999px!important;margin:0 0 0 2px!important;background-color:#fcefcb!important;min-height:40px}
 html[data-mode="tab"] .mode-switch button,html[data-mode="tab"] .mode-switch select{min-height:44px}
+
+/* Guest Flow reads top to bottom: tables, tickets, new order, then the room and the QR */
+.staff-flow .jump{display:flex;gap:16px;width:100%;margin:0}
+.staff-flow .jump a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:#8f2418}

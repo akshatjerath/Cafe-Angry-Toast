@@ -17,12 +17,14 @@ function tablesCard(data, passed) {
     <ul class="tables">${M.tableState(data).map(t => `<li data-table="${t.id}"><b>${esc(t.name)}</b>
       <span class="muted">${t.party ? `${M.code(t.party)} · ${people(t.party.size)} · ${t.status}` : 'Free'}</span>
       ${t.party ? partyButton(t.party.parts.length > 1 ? `Free ${t.party.parts.length} tables` : 'Table free', 'leave', [t.party.id]) + partyButton("Didn't come", 'didntCome', [t.party.id]) : ''}</li>`).join('')}</ul>
+    <p class="jump"><a href="#new-order" data-jump>New order</a><a href="#room-qr" data-jump>QR code and room</a></p>
     ${held ? `<p class="held">Keeping free tables for ${M.code(held)} (${people(held.size)}).</p>` : ''}</section>`;
 }
 
 function receipt(data, o) {
-  const done = o.status === 'Preparing' ? partyButton('Order done', 'orderDone', [o.id])
-    : o.status === 'Ready' ? partyButton('Collected', 'orderDone', [o.id]) : '';
+  // one word per real step: takeaway is made ready, then handed over; dine-in is served; delivery is handed over
+  const done = o.status === 'Preparing' ? partyButton(o.type === 'Takeaway' ? 'Ready' : o.type === 'Delivery' ? 'Handed over' : 'Served', 'orderDone', [o.id])
+    : o.status === 'Ready' ? partyButton('Handed over', 'orderDone', [o.id]) : '';
   return `<li class="receipt ${o.status.toLowerCase()}">
     <header><b>#${esc(o.number)}</b><span>${esc(M.channelOf(o))}</span></header>
     <p>${esc(M.itemOf(o))}</p>
@@ -57,12 +59,12 @@ function till(data, order) {
 
 function panel(data, order) {
   return `<p class="sim">Practice data. Not connected to the till, Swiggy or Zomato.</p>
-    <section class="card"><h2>New order</h2>${till(data, order)}</section>
     <div class="queues">
       <section class="card" aria-label="Dine-in queue"><h2>1 · Dine-in</h2>${dineIn(data)}</section>
       <section class="card" aria-label="Takeaway queue"><h2>2 · Takeaway</h2>${receipts(data, 'Takeaway')}</section>
       <section class="card" aria-label="Delivery queue"><h2>3 · Delivery / pickup</h2>${receipts(data, 'Delivery')}</section>
-    </div>`;
+    </div>
+    <section class="card" id="new-order"><h2>New order</h2>${till(data, order)}</section>`;
 }
 
 export function staffScreen(host, shell) {
@@ -70,14 +72,14 @@ export function staffScreen(host, shell) {
   const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
   const local = /^(localhost|127\.|\[::1\])/.test(location.hostname);
   host.className = 'staff-flow';
-  host.innerHTML = `<div class="section-intro"><div><h1>Guest Flow</h1><p>Free a table, finish a ticket. The rest follows.</p></div></div>
-    <div class="next"></div>
-    <div class="top">
+  host.innerHTML = `<div class="section-intro"><div><h1>Guest Flow</h1><p>Free a table, then work the tickets.</p></div></div>
+    <div class="next"></div><div class="board"></div>
+    <div class="top" id="room-qr">
       <section class="card twin" aria-label="Café twin"><h2>The room <small>demo</small></h2><div class="twin-stage"></div></section>
       <section class="card qr" aria-label="Guest QR code"><h2>Scan at the door</h2><div class="code">${qr.createSvgTag({ cellSize: 4, margin: 8, scalable: true })}</div><p class="scan">Scan to join the queue</p>
         <a href="${esc(url)}" target="_blank" rel="noopener">Open guest page</a><p class="muted">${esc(url)}</p>
         <p class="muted">Demo only: works between tabs on this device. ${local ? 'Phones cannot reach this address.' : 'A phone can open it but cannot talk to this screen yet.'}</p></section>
-    </div><div class="board"></div>`;
+    </div>`;
   const order = newCart();
   const stage = host.querySelector('.twin-stage'), board = host.querySelector('.board'), top = host.querySelector('.next');
   let data = shell.data, view = null, error = '';
@@ -93,6 +95,8 @@ export function staffScreen(host, shell) {
   }
   const run = async job => { error = ''; try { await job(); } catch (e) { error = e.message; draw(shell.data); } };
   const click = e => {
+    const jump = e.target.closest('[data-jump]');
+    if (jump) { e.preventDefault(); host.querySelector(jump.getAttribute('href')).scrollIntoView({ behavior: 'smooth' }); return; }
     const b = e.target.closest('[data-party]');
     if (!b) return;
     const args = JSON.parse(b.dataset.args);

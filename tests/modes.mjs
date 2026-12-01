@@ -1,4 +1,4 @@
-// Tab (staff) and General (watching) differ on iPad and phone; the floor view is large.  node tests/modes.mjs
+// Tab and General show the same pages and controls on iPad and phone; the floor view is large.  node tests/modes.mjs
 import { serve, browser, PAGE } from './browser.mjs';
 const site = await serve(), b = await browser(), OUT = 'review-screenshots/ui/';
 (await import('node:fs')).mkdirSync(OUT, { recursive: true });
@@ -13,7 +13,7 @@ for (const [device, w, h] of [['ipad-landscape', 1194, 834], ['ipad-portrait', 8
     return { quick: shown(document.querySelector('.card.quick')), guest: nav('Guest Flow'), sim: nav('Crowd Simulation'), over: document.documentElement.scrollWidth - innerWidth,
       stage: Math.round(document.querySelector('.model-stage').getBoundingClientRect().height) }; })()`);
   // on a phone the menu is folded away, so only the page itself is compared there
-  const want = mode === 'tab' ? s.quick && (device === 'phone' || (s.guest && !s.sim)) : !s.quick && !s.guest && (device === 'phone' || s.sim);
+  const want = s.quick && (device === 'phone' || (s.guest && s.sim));
   check(`${device} ${mode}: right controls`, want, s);
   check(`${device} ${mode}: no sideways scroll, floor at least 400px`, s.over <= 0 && s.stage >= 400, s);
   await b.evaluate(`(async () => { document.querySelector('.model-stage').scrollIntoView({ block: 'center' }); await QA.wait(700); })()`);

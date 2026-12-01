@@ -246,8 +246,8 @@ export const APART = 0.44; // closer than this and two bodies visibly merge
 // Nudges overlapping standing or walking people apart, never into furniture. People sitting or taking a seat are left
 // to their planned path, so only the other one moves.
 function separate(layout, all, dt, boxes = solids(layout)) {
-  const free = a => !a.queued && !a.sit && !a.seat;
-  const up = all.filter(a => !a.queued && !a.sit);
+  const free = a => !a.queued && !a.sit && !a.seat && !a.moving && !a.leaving;
+  const up = all.filter(a => !a.queued && !a.sit && !a.moving && !a.leaving);
   let moved = false;
   for (let i = 0; i < up.length; i++) for (let j = i + 1; j < up.length; j++) {
     const p = up[i], q = up[j];
