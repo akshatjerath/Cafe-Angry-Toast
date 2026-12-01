@@ -7,8 +7,17 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as nav from '../src/scene/nav.js';
 import { readPlan } from '../scripts/extract-layout.mjs';
 
+const PEOPLE_SCALE = JSON.parse(fs.readFileSync(new URL('../data/asset-manifest.json', import.meta.url))).visitorScale;
 const plan = readPlan(), grid = nav.grid(plan);
-const buf = fs.readFileSync(new URL('../assets/models/characters/guest.low.glb', import.meta.url));
+const person = process.argv[2]; // a file in assets/models/people, else the plain guest
+let buf = fs.readFileSync(new URL(person ? `../assets/models/people/${person}.glb` : '../assets/models/characters/guest.low.glb', import.meta.url));
+if (person) { // Node cannot decode images: drop materials and textures, the skeleton is what is checked
+  const length = buf.readUInt32LE(12), json = JSON.parse(buf.subarray(20, 20 + length));
+  delete json.images; delete json.textures; delete json.materials; for (const m of json.meshes) for (const p of m.primitives) delete p.material;
+  let text = Buffer.from(JSON.stringify(json)); text = Buffer.concat([text, Buffer.alloc((4 - (text.length % 4)) % 4, 32)]);
+  const rest = buf.subarray(20 + length), head = Buffer.from(buf.subarray(0, 20)); head.writeUInt32LE(20 + text.length + rest.length, 8); head.writeUInt32LE(text.length, 12);
+  buf = Buffer.concat([head, text, rest]);
+}
 const gltf = await new GLTFLoader().parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length), '');
 const mixer = new THREE.AnimationMixer(gltf.scene);
 const actions = Object.fromEntries(gltf.animations.map(c => [c.name, mixer.clipAction(c)]));
@@ -17,6 +26,12 @@ const actions = Object.fromEntries(gltf.animations.map(c => [c.name, mixer.clipA
 const PARTS = [['torso', 'joint_torso', 'joint_neck', 0.1], ['pelvis', 'joint_pelvis', 'joint_torso', 0.095], ['head', 'joint_head', 'joint_head', 0.085]];
 for (const s of 'LR') PARTS.push([`thigh`, `joint_hip_${s}`, `joint_knee_${s}`, 0.055], [`shin`, `joint_knee_${s}`, `joint_foot_${s}`, 0.04],
   [`upperarm`, `joint_shoulder_${s}`, `joint_elbow_${s}`, 0.03], [`forearm`, `joint_elbow_${s}`, `joint_hand_${s}`, 0.025]);
+// the same joints under the names the realistic skeleton uses (children are Bip02)
+const prefix = gltf.scene.getObjectByName('Bip02_Pelvis') ? 'Bip02' : 'Bip01';
+const BIP = { joint_torso: 'Spine1', joint_neck: 'Neck', joint_pelvis: 'Pelvis', joint_head: 'Head' };
+for (const s of 'LR') Object.assign(BIP, { [`joint_hip_${s}`]: `${s}_Thigh`, [`joint_knee_${s}`]: `${s}_Calf`, [`joint_foot_${s}`]: `${s}_Foot`,
+  [`joint_shoulder_${s}`]: `${s}_UpperArm`, [`joint_elbow_${s}`]: `${s}_Forearm`, [`joint_hand_${s}`]: `${s}_Hand` });
+if (person) for (const p of PARTS) for (const i of [1, 2]) p[i] = `${prefix}_${BIP[p[i]]}`;
 const bone = Object.fromEntries(PARTS.flatMap(p => [p[1], p[2]]).map(n => [n, gltf.scene.getObjectByName(n)]));
 const cache = new Map();
 function pose(clip, at) {
@@ -34,7 +49,7 @@ function pose(clip, at) {
 function body(a) {
   const clip = nav.clipFor(a);
   const at = clip === 'walk_in_place' ? (a.phase / 1.2) % 1 : clip === 'sit_down' ? a.sit : clip === 'stand_up' ? 1 - a.sit : 0.25;
-  const m = new THREE.Matrix4().makeRotationY(a.heading).setPosition(a.x, 0, a.y);
+  const m = new THREE.Matrix4().makeRotationY(a.heading).scale(new THREE.Vector3().setScalar(person ? PEOPLE_SCALE : 1)).setPosition(a.x, 0, a.y);
   return pose(clip, at).map(p => ({ name: p.name, r: p.r, a: p.a.clone().applyMatrix4(m), b: p.b.clone().applyMatrix4(m) }));
 }
 

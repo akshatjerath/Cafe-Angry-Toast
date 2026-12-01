@@ -118,7 +118,7 @@ writeFileSync(site + 'guest/index.html', read('src/ops/guest.html').replace('</h
 // Only manifest-listed, ready files are published.
 const manifest = JSON.parse(read('data/asset-manifest.json'));
 let copied = 0;
-for (const entry of [...manifest.pieces, ...manifest.characters, ...manifest.extras]) {
+for (const entry of [...manifest.pieces, ...manifest.characters, ...manifest.visitors, ...manifest.extras]) {
   if (!entry.ready) continue;
   for (const q of ['high', 'low']) {
     const from = root + 'assets/models/' + entry[q];
@@ -126,4 +126,5 @@ for (const entry of [...manifest.pieces, ...manifest.characters, ...manifest.ext
     cpSync(from, site + 'assets/' + entry[q], { recursive: true }); copied++;
   }
 }
+cpSync(root + 'assets/models/people/LICENSE.md', site + 'assets/people/LICENSE.md'); // MIT: the notice travels with the models
 console.log(`built site/index.html (${(html.length / 1024).toFixed(0)} KB), ${copied} model files`);

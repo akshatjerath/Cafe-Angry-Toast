@@ -211,6 +211,13 @@ export function mount(el, props) {
     sync();
   });
 
+  // downloaded only for the walkthrough (about 11 MB); until one arrives, or if it fails, the plain guest stands in
+  const visitors = new Map();
+  if (walk) for (const entry of manifest.visitors) if (entry.ready) fetchAsset(entry, gltf => {
+    visitors.set(entry.id, gltf);
+    if (visitors.size === manifest.visitors.length) { people.forEach(removePerson); people.clear(); sync(); }
+  });
+
   function showShell() {
     shell.full.visible = walk;
     shell.model?.traverse(c => { if (/^(wall_|ceiling)/.test(c.name)) c.visible = walk; });
@@ -222,16 +229,21 @@ export function mount(el, props) {
   const colour = type => (type === 'Delivery' ? '#536279' : type === 'Takeaway' ? '#d79b45' : '#468366');
   const tints = new Map();
   const tinted = (base, color) => tints.get(color) ?? tints.set(color, Object.assign(base.clone(), { color: new THREE.Color(color) })).get(color);
-  function makePerson(color, staff) {
-    const gltf = character[staff ? 'staff' : 'guest'];
+  function makePerson(color, staff, key) {
+    // the walkthrough draws real-looking guests; the dashboard keeps the figures whose colour says what each one is doing
+    const id = key && visitors.size ? nav.visitorFor(manifest.visitors, key, [...people.values()].map(p => p.visitor)).id : null;
+    const visitor = visitors.get(id);
+    const gltf = visitor ?? character[staff ? 'staff' : 'guest'];
     if (!gltf) return { node: mannequin(color, staff ? '#cbb48f' : null) };
-    const node = cloneSkinned(gltf.scene), mixer = new THREE.AnimationMixer(node);
+    const node = cloneSkinned(gltf.scene);
+    if (visitor) node.scale.setScalar(manifest.visitorScale); // brings them to a believable height for the seats
+    const mixer = new THREE.AnimationMixer(node);
     node.traverse(c => { c.userData.shared = true; });
     const clips = Object.fromEntries(gltf.animations.map(a => [a.name, mixer.clipAction(a)]));
     for (const once of ['sit_down', 'stand_up']) if (clips[once]) { clips[once].setLoop(THREE.LoopOnce); clips[once].clampWhenFinished = true; }
     // one model, shirt tinted by service type so the on-screen legend stays true
-    if (!staff) node.traverse(c => { if (c.isMesh && c.material.name === 'mat_shirt') { c.material = tinted(c.material, color); } });
-    return { node, mixer, clips, playing: null, history: [] };
+    if (!staff && !visitor) node.traverse(c => { if (c.isMesh && c.material.name === 'mat_shirt') { c.material = tinted(c.material, color); } });
+    return { node, mixer, clips, visitor: id, playing: null, history: [] };
   }
   const removePerson = p => { peopleGroup.remove(p.node); p.mixer?.stopAllAction(); };
   function play(p, name) {
@@ -325,7 +337,7 @@ export function mount(el, props) {
     dt = spent;
     for (const [key, a] of actors) {
       let p = people.get(key);
-      if (!p) { p = makePerson(colour(a.type)); p.node.name = `guest_${key}`; people.set(key, p); peopleGroup.add(p.node); p.node.rotation.y = a.heading; }
+      if (!p) { p = makePerson(colour(a.type), false, key); p.node.name = `guest_${key}`; people.set(key, p); peopleGroup.add(p.node); p.node.rotation.y = a.heading; }
       p.node.position.set(a.x, 0, a.y);
       // in the walkthrough, someone standing where your head is would fill the view: do not draw them while you are there
       p.node.visible = !a.queued && !(walk && Math.hypot(a.x - viewer.x, a.y - viewer.y) < 0.6);

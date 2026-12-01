@@ -35,6 +35,22 @@ test('headset pose is read from the camera on the rig, never the parentless XR c
   assert.doesNotMatch(read('src/scene/scene.js'), /xr.getCamera().getWorld/);
 });
 
+test('walkthrough guests: a party looks different from each other, children only come third or later', () => {
+  const list = JSON.parse(read('data/asset-manifest.json')).visitors;
+  assert.ok(list.filter(v => v.kid).length === 2 && list.length === 9);
+  for (let group = 1; group < 40; group++) {
+    const picked = [0, 1, 2, 3].map(m => nav.visitorFor(list, `${group}:${m}`));
+    assert.ok(!picked[0].kid && !picked[1].kid && picked[2].kid && picked[3].kid, 'group ' + group);
+    assert.notEqual(picked[0].id, picked[1].id);
+    assert.equal(nav.visitorFor(list, `${group}:1`), picked[1]); // same person every time
+  }
+  const shown = [];
+  for (let group = 1; group <= 7; group++) shown.push(nav.visitorFor(list, '5:0', shown.map(v => v.id)));
+  assert.equal(new Set(shown.map(v => v.id)).size, 7, 'no face repeats while another is unused');
+  for (const v of list) assert.ok(read('site/index.html') && readFileSync(new URL('../site/assets/' + v.low, import.meta.url)).length > 1e5, v.id);
+  assert.match(read('site/assets/people/LICENSE.md'), /MIT License[\s\S]*Microsoft/);
+});
+
 test('every simulated group in a rush replay gets its people drawn', () => {
   const html = read('site/index.html');
   const src = html.slice(html.indexOf('function attachFlowSimulation'), html.indexOf('class FlowDemoWorker'));

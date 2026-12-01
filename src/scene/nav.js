@@ -43,7 +43,8 @@ export function seatAnchors(layout, table) {
   return out;
 }
 
-export const waitSeats = layout => (layout.waitSeats ?? []).map((s, i) => ({ id: `wait.s${i + 1}`, type: 'stool', x: s.x, y: s.y, height: SEAT_H, facing: [1, 0], side: 0 }));
+// waiting sitters are drawn 8 cm along, off the kitchen partition, which real shoulders would otherwise enter
+export const waitSeats = layout => (layout.waitSeats ?? []).map((s, i) => ({ id: `wait.s${i + 1}`, type: 'stool', x: s.x, y: s.y + 0.08, height: SEAT_H, facing: [1, 0], side: 0 }));
 
 export const solids = layout => layout.pieces.filter(p => p.kind !== 'zone' || p.role === 'staff').map(footprint);
 const doorX = layout => layout.entranceX ?? layout.width / 2;
@@ -199,6 +200,18 @@ export function place(a) {
     const k = ease(a.sit);
     a.x = m.stand.x + (m.sit.x - m.stand.x) * k; a.y = m.stand.y + (m.sit.y - m.stand.y) * k; a.heading = m.h0;
   }
+}
+
+// Which realistic model plays an actor key ("group:member"): same person every time, a party's members differ,
+// and children are only ever the third or later member, never someone on their own. `used` = ids already on screen:
+// the least-shown face wins, so nobody appears twice while another is unused.
+export function visitorFor(list, key, used = []) {
+  const at = key.lastIndexOf(':'), member = +key.slice(at + 1);
+  const seed = [...key.slice(0, at)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 0);
+  const kids = list.filter(v => v.kid), pool = member >= 2 && kids.length ? kids : list.filter(v => !v.kid);
+  const shown = v => used.filter(id => id === v.id).length;
+  const order = pool.map((_, i) => pool[(seed + member + i) % pool.length]);
+  return order.reduce((best, v) => (shown(v) < shown(best) ? v : best));
 }
 
 // Which animation clip an actor's operational movement calls for.

@@ -104,5 +104,71 @@
     "seated_idle",
     "stand_up",
     "staff_work"
-  ]
+  ],
+  "visitors": [
+    {
+      "id": "Male_Adult_17",
+      "ready": true,
+      "kid": false,
+      "high": "people/Male_Adult_17.glb",
+      "low": "people/Male_Adult_17.glb"
+    },
+    {
+      "id": "Male_Adult_10",
+      "ready": true,
+      "kid": false,
+      "high": "people/Male_Adult_10.glb",
+      "low": "people/Male_Adult_10.glb"
+    },
+    {
+      "id": "Female_Adult_08",
+      "ready": true,
+      "kid": false,
+      "high": "people/Female_Adult_08.glb",
+      "low": "people/Female_Adult_08.glb"
+    },
+    {
+      "id": "Female_Adult_03",
+      "ready": true,
+      "kid": false,
+      "high": "people/Female_Adult_03.glb",
+      "low": "people/Female_Adult_03.glb"
+    },
+    {
+      "id": "Male_Adult_08",
+      "ready": true,
+      "kid": false,
+      "high": "people/Male_Adult_08.glb",
+      "low": "people/Male_Adult_08.glb"
+    },
+    {
+      "id": "Male_Adult_07",
+      "ready": true,
+      "kid": false,
+      "high": "people/Male_Adult_07.glb",
+      "low": "people/Male_Adult_07.glb"
+    },
+    {
+      "id": "Female_Adult_05",
+      "ready": true,
+      "kid": false,
+      "high": "people/Female_Adult_05.glb",
+      "low": "people/Female_Adult_05.glb"
+    },
+    {
+      "id": "Male_Child_01",
+      "ready": true,
+      "kid": true,
+      "high": "people/Male_Child_01.glb",
+      "low": "people/Male_Child_01.glb"
+    },
+    {
+      "id": "Female_Child_01",
+      "ready": true,
+      "kid": true,
+      "high": "people/Female_Child_01.glb",
+      "low": "people/Female_Child_01.glb"
+    }
+  ],
+  "visitorScale": 0.92
 }
