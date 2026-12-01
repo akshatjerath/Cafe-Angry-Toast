@@ -48,18 +48,37 @@ make('blade', 512, 576, (g, w, h) => {
   rect(g, red, 160, 325, 192, 4); text(g, 'MICRO-ROASTERY', 256, 365, 30, red); text(g, 'HOUSE-BAKED BREAD', 256, 405, 30, red);
   rect(g, red, 160, 440, 192, 4); text(g, '9 AM ONWARDS', 256, 480, 26, red); text(g, 'OPEN DAILY | PET FRIENDLY', 256, 520, 24, red);
 });
-// menu boards: real headings only; rows are abstract so no price is invented
-for (const [name, title, columns] of [['menu_food', 'Sandwiches', ['Veg', 'Non-Veg']], ['menu_coffee', 'Coffee', ['Classic', 'Cold Brew']], ['menu_iced', 'Iced Specialty', ['Coffee']]]) {
-  make(name, 512, 384, (g, w, h) => {
-    rounded(g, 0, 0, w, h, 28, '#f8ea9c', '#8c2a22', 10);
-    text(g, title, w / 2, 44, 42, '#8c2a22');
-    columns.forEach((c, i) => {
-      const cw = w / columns.length, x = i * cw + 30;
-      text(g, c, x, 100, 28, '#8c2a22', 'bold', 'left');
-      for (let r = 0; r < 8; r++) { rect(g, '#9a6a4c', x, 138 + r * 28, cw * 0.4 + rnd() * cw * 0.2, 7); rect(g, '#9a6a4c', x + cw - 90, 138 + r * 28, 34, 7); }
-    });
-  });
-}
+// menu boards, drawn from the same data/menu.json the app orders from, so the two never disagree
+const menu = JSON.parse(fs.readFileSync(new URL('../../../data/menu.json', import.meta.url)));
+const items = name => menu.groups.find(g => g.group === name).items;
+const sizes = name => { const rows = new Map(); for (const [label, price] of items(name)) { const key = label.replace(/ \(\d pcs\)$/, ''); rows.set(key, [...(rows.get(key) ?? []), price]); } return [...rows].map(([k, p]) => [k, ...p]); };
+const board = (name, draw) => make(name, 1024, 768, (g, w, h) => { rounded(g, 0, 0, w, h, 56, '#fdf0cc', '#e5421f', 24); draw(g); });
+const rows = (g, list, x, y, step, px, prices) => list.forEach(([label, ...cost], i) => {
+  text(g, label, x, y + i * step, px, '#d33a1c', 'normal', 'left', prices[0] - x - 70);
+  cost.forEach((c, k) => text(g, String(c), prices[k], y + i * step, px, '#d33a1c', 'normal', 'right'));
+});
+const head = (g, s, x, y, px, align = 'center') => text(g, s, x, y, px, '#d33a1c', 'bold', align);
+// a column of headed groups, one under another
+const column = (g, groups, x, y, step, px, prices) => groups.forEach(([title, list]) => {
+  head(g, title, x, y, px + 6, 'left'); rows(g, list, x, y + step + 6, step, px, prices); y += (list.length + 2) * step;
+});
+board('menu_food', g => {
+  head(g, 'Veg Sandwich', 262, 66, 48); head(g, 'Non-Veg Sandwich', 762, 66, 44);
+  for (const x of [435, 925]) { head(g, '2 PCS', x - 60, 122, 20); head(g, '4 PCS', x + 30, 122, 20); }
+  column(g, [['MILK BREAD', sizes('Veg, milk bread (eggless)')], ['SOURDOUGH', sizes('Veg, sourdough')]], 40, 165, 38, 24, [395, 490]);
+  column(g, [['MILK BREAD', sizes('Non-veg, milk bread (with egg)')], ['SOURDOUGH', sizes('Non-veg, sourdough')]], 530, 165, 38, 24, [885, 980]);
+  head(g, 'DESSERT: HONEY BUTTER TOAST - ' + items('Dessert')[0][1], 512, 720, 30);
+});
+board('menu_coffee', g => {
+  head(g, 'Coffee', 512, 56, 52);
+  column(g, [['CLASSIC HOT', items('Classic hot')], ['CLASSIC COLD', items('Classic cold')], ['JAMUN DRINKS', items('Jamun drinks')]], 50, 112, 29, 22, [470]);
+  column(g, [['MATCHA', items('Matcha')], ['COLD BREW', items('Cold brew')], ['CAFFEINE FREE', items('Caffeine free')]], 540, 112, 32, 23, [980]);
+});
+board('menu_iced', g => {
+  head(g, 'Iced Specialty Coffee', 512, 90, 64);
+  rows(g, items('Iced specialty'), 120, 185, 55, 36, [900]);
+  head(g, 'Freshly Brewed In Our In-House Micro-Roastery.', 512, 710, 30);
+});
 make('quotes', 1024, 512, g => {
   g.clearRect(0, 0, 1024, 512);
   const white = '#fff4e6', col = 290; // one column per window pane, no line wider than its pane

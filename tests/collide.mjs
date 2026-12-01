@@ -3,6 +3,7 @@
 //   node tests/collide.mjs
 import fs from 'node:fs';
 import * as THREE from 'three';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as nav from '../src/scene/nav.js';
 import { readPlan } from '../scripts/extract-layout.mjs';
@@ -18,7 +19,7 @@ if (person) { // Node cannot decode images: drop materials and textures, the ske
   const rest = buf.subarray(20 + length), head = Buffer.from(buf.subarray(0, 20)); head.writeUInt32LE(20 + text.length + rest.length, 8); head.writeUInt32LE(text.length, 12);
   buf = Buffer.concat([head, text, rest]);
 }
-const gltf = await new GLTFLoader().parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length), '');
+const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length), '');
 const mixer = new THREE.AnimationMixer(gltf.scene);
 const actions = Object.fromEntries(gltf.animations.map(c => [c.name, mixer.clipAction(c)]));
 
@@ -46,9 +47,9 @@ function pose(clip, at) {
   return cache.get(key);
 }
 // the same clip and clip time the renderer uses
-function body(a) {
-  const clip = nav.clipFor(a);
-  const at = clip === 'walk_in_place' ? (a.phase / 1.2) % 1 : clip === 'sit_down' ? a.sit : clip === 'stand_up' ? 1 - a.sit : 0.25;
+function body(a, force, when) {
+  const clip = force ?? nav.clipFor(a);
+  const at = force ? when : clip === 'walk_in_place' ? (a.phase / 1.2) % 1 : clip === 'sit_down' ? a.sit : clip === 'stand_up' ? 1 - a.sit : 0.25;
   const m = new THREE.Matrix4().makeRotationY(a.heading).scale(new THREE.Vector3().setScalar(person ? PEOPLE_SCALE : 1)).setPosition(a.x, 0, a.y);
   return pose(clip, at).map(p => ({ name: p.name, r: p.r, a: p.a.clone().applyMatrix4(m), b: p.b.clone().applyMatrix4(m) }));
 }
@@ -67,7 +68,7 @@ const solids = [
   box('staff-side counter', 3.95, 5.05, 0, 0.95, 2.00, 7.10), box('roaster', 3.95, 5.05, 0, 0.95, 7.10, 8.00),
   box('till counter', 2.55, 3.35, 0, 0.95, 2.30, 3.60), box('sink gap', 2.55, 3.35, 0, 0.88, 3.60, 4.30), box('coffee prep counter', 2.55, 3.35, 0, 0.95, 4.30, 8.20),
   box('kitchen partition', 0, 3.9, 0, 2.6, 1.44, 1.52), box('curtain', 3.92, 4.55, 0, 2.35, 1.43, 1.57),
-  box('pillar', 0, 0.68, 0, 3, 7.66, 8.2), ...plan.waitSeats.map(w => disc('waiting chair seat', w.x, w.y, 0.13, 0, 0.46)),
+  box('folding chairs', 0.81, 1.69, 0, 0.82, 1.52, 1.54), box('pillar', 0, 0.68, 0, 3, 7.66, 8.2), ...plan.waitSeats.map(w => disc('waiting chair seat', w.x, w.y, 0.13, 0, 0.46)),
   box('front wall', 0, plan.entranceX - plan.entrance / 2, 0, 3, plan.depth, plan.depth + 0.1), box('front wall', plan.entranceX + plan.entrance / 2, plan.width, 0, 3, plan.depth, plan.depth + 0.1),
 ];
 for (const t of plan.pieces.filter(p => p.kind === 'table')) solids.push(disc('table top', t.x, t.y, 0.382, 0.70, 0.74), disc('table column', t.x, t.y, 0.035, 0, 0.70), disc('table foot', t.x, t.y, 0.215, 0, 0.022));
@@ -108,7 +109,7 @@ function run(name, agents, actors, dt) {
   nav.setTargets(plan, grid, actors, nav.targets(plan, agents, grid));
   for (let i = 0; i < 6000; i++) {
     const { busy } = nav.advance(plan, grid, actors, dt);
-    const up = [...actors.values()].filter(a => !a.queued), bodies = up.map(body);
+    const up = [...actors.values()].filter(a => !a.queued), bodies = up.map(a => body(a));
     samples++;
     let frameBad = false;
     const note = (a, h, other) => {
@@ -122,6 +123,7 @@ function run(name, agents, actors, dt) {
     up.forEach((a, k) => {
       if (a.seat && a.sit >= 1 && a.settle >= 1) seated.add(a.seat.id);
       for (const h of hitsFurniture(bodies[k])) note(a, h);
+      if (actions.seated_drink && a.sit >= 1 && a.settle >= 1 && !a.moving) for (const when of [0.15, 0.5, 0.85]) for (const h of hitsFurniture(body(a, 'seated_drink', when))) note(a, h); // the arm on its way to the mouth
       for (let j = k + 1; j < up.length; j++) if (Math.hypot(a.x - up[j].x, a.y - up[j].y) < 1.2) { const h = between(bodies[k], bodies[j]); if (h) note(a, h, up[j]); }
     });
     if (frameBad) bad++;

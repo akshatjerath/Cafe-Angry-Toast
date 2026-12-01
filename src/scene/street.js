@@ -149,9 +149,9 @@ export function buildStreet(W, D) {
   };
   for (let i = 0; i < 3; i++) { shop(-2.9 - i * 3.9, D - 0.75, 1, 3.8, 3.8 + (i % 2) * 1.2, i + 1); shop(W + 3.1 + i * 3.9, D - 0.75, 1, 3.8, 4.4 - (i % 2) * 0.9, i + 3); }
   for (let i = 0; i < 9; i++) shop(mid - 17 + i * 4.2, D + 10.2, -1, 4.2, 3.7 + ((i * 7) % 4) * 0.9, i);
-  // the next-door sandwich shop: green front, generic name (real brands stay off the public site)
+  // the next-door shop as it really is (owner's call: a real street, real name; plain lettering, no logo artwork)
   box(3.5, 0.62, 0.1, '#0f7a3d', -2.9, 2.2, D + 0.36, 0.04);
-  sign(3.3, 0.52, lettering(1016, 160, 'SANDWICH CO.', '#0f7a3d', '#ffd23c', '#0a4a26', 104), -2.9, 2.2, D + 0.42);
+  sign(3.3, 0.52, lettering(1016, 160, 'SUBWAY', '#0f7a3d', '#ffd23c', '#ffffff', 124), -2.9, 2.2, D + 0.42);
   for (const [x, text] of [[W + 3.1, 'GENERAL STORES'], [W + 7, 'MEDICAL'], [-6.8, 'TAILORS']]) sign(2.6, 0.4, lettering(1040, 160, text, '#e9e4d4', '#8f2418', '#e9e4d4', 96), x, 2.12, D + 0.52);
 
   // street furniture
@@ -249,15 +249,21 @@ export function buildStreet(W, D) {
 
   // ---- red carpet, pavement seating, people ----
   box(10, 0.012, 0.62, '#c8201c', mid, -0.09, D + 1.45, 0.004);
+  const sitters = [];
   const person = (x, z, shirt, seated, face) => {
+    // each figure is its own group, so a realistic model can take its place
+    const figure = new THREE.Group();
+    const box = (w, h, d, c, px, py, pz, r) => part(figure, block(w, h, d, r), c, px, py, pz);
+    const add = (geometry, c, px, py, pz) => part(figure, geometry, c, px, py, pz);
     const hip = seated ? 0.4 : 0.72;
     for (const side of [-0.09, 0.09]) {
       if (seated) { box(0.34, 0.12, 0.12, '#2b3445', x + face * 0.14, hip, z + side, 0.05); box(0.11, 0.46, 0.11, '#2b3445', x + face * 0.29, 0.14, z + side, 0.04); }
       else box(0.13, 0.82, 0.13, '#2b3445', x, 0.31, z + side, 0.05);
     }
     box(0.24, 0.5, 0.36, shirt, x, hip + 0.3, z, 0.1);
-    put(new THREE.IcosahedronGeometry(0.13, 1), '#b9805a', x, hip + 0.7, z);
-    put(new THREE.IcosahedronGeometry(0.135, 1), '#241a17', x - face * 0.03, hip + 0.75, z);
+    add(new THREE.IcosahedronGeometry(0.13, 1), '#b9805a', x, hip + 0.7, z);
+    add(new THREE.IcosahedronGeometry(0.135, 1), '#241a17', x - face * 0.03, hip + 0.75, z);
+    group.add(bake(figure)); sitters.push({ x, z, face, seated, figure });
   };
   const shirts = ['#3b6ea5', '#d9a52c', '#e9e6df', '#8f4a6a'];
   [-2.9, W + 2.0, W + 3.5].forEach((x, i) => {
@@ -307,5 +313,5 @@ export function buildStreet(W, D) {
     for (const { w, r } of wheels) if (w.parent !== parked) w.rotation.z -= (dt * 2.4) / r * (w.parent.rotation.y ? -1 : 1);
     for (const { g, phase } of swaying) { g.rotation.z = Math.sin(t * 1.3 + phase) * 0.025; g.rotation.x = Math.sin(t * 0.9 + phase) * 0.015; }
   }
-  return { group, update, solids, parked };
+  return { group, update, solids, parked, sitters };
 }

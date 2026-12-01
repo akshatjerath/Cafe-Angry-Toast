@@ -1,5 +1,5 @@
 {
- "source": "Boards in the owner's photos of 2026-11-30 (latest). Parts hidden behind a person were filled from the sandwich board graphic: non-veg sourdough, the sourdough 4-piece prices and the last two chicken/lamb prices.",
+ "source": "Menu graphics given by the owner on 2026-12-01 (sandwiches, coffee, iced specialty); the owner confirmed they replace the 30 Nov board photos.",
  "groups": [
   {
    "group": "Classic hot",
@@ -208,14 +208,6 @@
      700
     ],
     [
-     "Thai Paneer (2 pcs)",
-     450
-    ],
-    [
-     "Thai Paneer (4 pcs)",
-     900
-    ],
-    [
      "Edamame Croquettes (2 pcs)",
      595
     ],
@@ -230,6 +222,22 @@
     [
      "Paneer Tikka (4 pcs)",
      550
+    ],
+    [
+     "Black Garlic Toast (2 pcs)",
+     250
+    ],
+    [
+     "Black Garlic Toast (4 pcs)",
+     500
+    ],
+    [
+     "Sweet Potato Roastie (2 pcs)",
+     495
+    ],
+    [
+     "Sweet Potato Roastie (4 pcs)",
+     990
     ]
    ]
   },
@@ -267,20 +275,20 @@
     [
      "Avocado Chipotle (4 pcs)",
      1150
+    ],
+    [
+     "Angry Toast Spicy Paneer (2 pcs)",
+     495
+    ],
+    [
+     "Angry Toast Spicy Paneer (4 pcs)",
+     990
     ]
    ]
   },
   {
    "group": "Non-veg, milk bread (with egg)",
    "items": [
-    [
-     "Anda Ghotala (2 pcs)",
-     275
-    ],
-    [
-     "Anda Ghotala (4 pcs)",
-     550
-    ],
     [
      "Fluffy Egg (2 pcs)",
      325
@@ -306,20 +314,20 @@
      1050
     ],
     [
-     "Avocado & Chicken (2 pcs)",
-     550
-    ],
-    [
-     "Avocado & Chicken (4 pcs)",
-     1100
-    ],
-    [
      "Smashed Lamb (2 pcs)",
      645
     ],
     [
      "Smashed Lamb (4 pcs)",
      1290
+    ],
+    [
+     "Basil Pesto Chicken (2 pcs)",
+     650
+    ],
+    [
+     "Basil Pesto Chicken (4 pcs)",
+     1300
     ],
     [
      "Angry Toast Spicy Chicken (2 pcs)",
@@ -341,6 +349,14 @@
     [
      "Jerk Chicken (4 pcs)",
      650
+    ],
+    [
+     "Avocado & Chicken (2 pcs)",
+     550
+    ],
+    [
+     "Avocado & Chicken (4 pcs)",
+     1100
     ]
    ]
   },

@@ -4,7 +4,9 @@ CONV, OUT = os.path.join(S, 'converted'), os.path.join(S, 'appfit')
 os.makedirs(OUT, exist_ok=True)
 NAMES = ['Male_Adult_17', 'Male_Adult_10', 'Female_Adult_08', 'Female_Adult_03', 'Male_Adult_08', 'Male_Adult_07', 'Female_Adult_05', 'Male_Child_01', 'Female_Child_01']
 # app clip name -> (move file, source frames to keep, step)
-CLIPS = {'walk_in_place': ('walk_neutral_01', None, 1), 'idle_standing': ('idle_neutral_01', 150, 3), 'seated_idle': ('sit_table_idle_neutral_01', 150, 3)}
+CLIPS = {'walk_in_place': ('walk_neutral_01', None, 1), 'idle_standing': ('idle_neutral_01', 150, 3), 'seated_idle': ('sit_table_idle_neutral_01', 150, 3),
+         'drink_peak': ('drink_drinking', None, 16)}
+PEAK = {'m': 721, 'f': 177}  # the source frame with the cup at the mouth (a standing move: only the right arm is used)
 SEATED_HIP = {'Female': 0.64, 'Male': 0.615}  # before the app's 0.92 scale; keeps hips and thighs on the 0.46 m seats
 ROOT = 'Bip01 Pelvis'
 
@@ -96,6 +98,32 @@ def level_and_blend(arm, actions):
             for f, v in points: c.keyframe_points.insert(f, v)
         actions[clip] = (act, 1)
 
+def sip(arm, actions):
+    """seated_drink: the seated pose, with the right arm eased up to the mouth, held, and eased back."""
+    peak, _ = actions.pop('drink_peak')
+    seated, first = actions['seated_idle']
+    frame = PEAK[CURRENT[0].lower()]
+    def quat(act, f, path):
+        return mathutils.Quaternion([act.fcurves.find(path, index=i).evaluate(f) for i in range(4)]).normalized()
+    act = bpy.data.actions.new('seated_drink')
+    raised = {pb.name for pb in arm.pose.bones if any(pb.name.endswith(' R ' + part) for part in ('Clavicle', 'UpperArm', 'Forearm', 'Hand'))}
+    keys = {}
+    for f in range(1, 122, 4):
+        t = (f - 1) / 120
+        w = min(1, t / 0.3, (1 - t) / 0.3)
+        w = w * w * (3 - 2 * w)
+        for c in seated.fcurves:  # everything else keeps sitting
+            if c.data_path.split('"')[1] not in raised or not c.data_path.endswith('rotation_quaternion'):
+                keys.setdefault((c.data_path, c.array_index), []).append((f, c.evaluate(first + f - 1)))
+        for name in raised:
+            path = f'pose.bones["{name}"].rotation_quaternion'
+            for i, v in enumerate(quat(seated, first + f - 1, path).slerp(quat(peak, frame, path), w)):
+                keys.setdefault((path, i), []).append((f, v))
+    for (data_path, i), points in keys.items():
+        c = act.fcurves.new(data_path, index=i)
+        for f, v in points: c.keyframe_points.insert(f, v)
+    actions['seated_drink'] = (act, 1)
+
 def fit(name):
     global CURRENT
     CURRENT = name
@@ -142,6 +170,7 @@ def fit(name):
         arm.animation_data.action = None
         for o in extra + [anchor]: bpy.data.objects.remove(o)
     level_and_blend(arm, actions)
+    sip(arm, actions)
     for clip, (act, first) in actions.items():
         track = arm.animation_data.nla_tracks.new(); track.name = clip
         track.strips.new(clip, first, act)

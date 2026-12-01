@@ -10,7 +10,7 @@ def reds():
 
 
 def steel():
-    return mat('steel', '#c4c9cd', 0.32, 0.85, tex='steel')
+    return mat('steel', '#c4c9cd', 0.3, 0.35, tex='steel')  # the app has no environment map: very metallic reads as dark wood
 
 
 def table_set():
@@ -54,6 +54,49 @@ def _carcass(W, D, H, k, z=0.0):
     box('top', (W, 0.04, D), (0, H - 0.02, z), k['st'], bevel=0.008, uv=0.8)
 
 
+def grinder(x, z, k, T, tall=False):
+    """Hopper grinder facing the staff side. tall = the white shop grinder with a dial, else a black on-demand grinder."""
+    h = 0.32 if tall else 0.28
+    if tall:
+        box('g_base', (0.2, 0.025, 0.2), (x, T + 0.012, z), k['white'], bevel=0.008)
+        box('g_post', (0.09, 0.2, 0.09), (x, T + 0.12, z), k['white'], bevel=0.016)
+        rod('g_drum', (x - 0.07, T + 0.25, z), (x + 0.07, T + 0.25, z), 0.075, k['white'], sides=seg(14, 28))
+        rod('g_dial', (x + 0.07, T + 0.25, z), (x + 0.09, T + 0.25, z), 0.045, k['black'], sides=seg(14, 28))
+        rod('g_knob', (x + 0.09, T + 0.25, z), (x + 0.11, T + 0.25, z), 0.018, k['chrome'])
+    else:
+        box('g_body', (0.18, h, 0.16), (x, T + h / 2, z), k['black'], bevel=0.018)
+        box('g_screen', (0.006, 0.045, 0.07), (x + 0.092, T + 0.22, z), mat('lcd', '#3d78c9', 0.3, emit=0.6), bevel=0)
+        box('g_chute', (0.04, 0.025, 0.06), (x + 0.1, T + 0.11, z), k['chrome'])
+    rod('g_collar', (x, T + h, z), (x, T + h + 0.035, z), 0.035, k['black'])
+    rod('g_hopper', (x, T + h + 0.035, z), (x, T + h + 0.2, z), 0.04, k['smoke'], r2=0.08, sides=seg(12, 24))
+    rod('g_beans', (x, T + h + 0.04, z), (x, T + h + 0.1, z), 0.036, k['bean'], r2=0.054)
+    rod('g_lid', (x, T + h + 0.2, z), (x, T + h + 0.222, z), 0.084, k['black'], sides=seg(12, 24))
+
+
+def lever(z, k, T):
+    """Counter lever machine: two leaning chrome legs, side plate, group head, hand wheel, drip stand, screen."""
+    chrome, black, silver = k['chrome'], k['black'], mat('lever_silver', '#d5d9dc', 0.28, 0.35)
+    box('lv_foot', (0.34, 0.012, 0.2), (0.0, T + 0.006, z), chrome, bevel=0.003)
+    for dz in (-0.055, 0.055):
+        rod('lv_leg', (-0.12, T + 0.012, z + dz), (-0.02, T + 0.26, z + dz), 0.016, silver)
+    box('lv_beam', (0.19, 0.055, 0.14), (0.035, T + 0.285, z), silver, bevel=0.01)
+    box('lv_plate', (0.13, 0.045, 0.006), (0.02, T + 0.285, z - 0.074), chrome, bevel=0.002)
+    box('lv_badge', (0.012, 0.085, 0.11), (-0.066, T + 0.285, z), mat('counter_front', '#571f22', 0.42, 0.25), bevel=0.004)
+    rod('lv_head', (0.12, T + 0.22, z), (0.12, T + 0.355, z), 0.045, chrome, sides=seg(14, 28))
+    rod('lv_cap', (0.12, T + 0.355, z), (0.12, T + 0.375, z), 0.052, black, sides=seg(14, 28))
+    rod('lv_spout', (0.12, T + 0.19, z), (0.12, T + 0.22, z), 0.022, chrome)
+    rod('lv_handle', (0.13, T + 0.205, z), (0.27, T + 0.19, z), 0.012, black)
+    rod('lv_axle', (0.07, T + 0.3, z + 0.07), (0.07, T + 0.3, z + 0.11), 0.012, chrome)
+    rod('lv_wheel', (0.07, T + 0.3, z + 0.095), (0.07, T + 0.3, z + 0.12), 0.052, black, sides=seg(14, 28))
+    box('lv_stand', (0.1, 0.05, 0.1), (0.14, T + 0.037, z), black, bevel=0.006)
+    rod('lv_post', (0.14, T + 0.06, z), (0.14, T + 0.085, z), 0.012, chrome)
+    rod('lv_tray', (0.14, T + 0.085, z), (0.14, T + 0.1, z), 0.062, chrome, sides=seg(14, 28))
+    rod('lv_cup', (0.12, T + 0.1, z), (0.12, T + 0.15, z), 0.022, black, r2=0.032)
+    rod('lv_stem', (-0.01, T + 0.3, z), (-0.035, T + 0.39, z), 0.01, chrome)
+    box('lv_screen', (0.022, 0.085, 0.11), (-0.04, T + 0.43, z), silver, bevel=0.006)
+    box('lv_glass', (0.004, 0.062, 0.085), (-0.053, T + 0.43, z), black, bevel=0)
+
+
 def till():
     """The one customer-facing order point. Customers at -x, till worker at +x."""
     k = _kit()
@@ -91,40 +134,47 @@ def frontprep():
     W, D, T = 0.8, 3.9, 0.95
     _carcass(W, D, T, k)
     O = -0.6  # older items keep their plan position; the counter centre moved streetward
-    wood = mat('wood', '#8a5a34', 0.6)
-    box('taster_board', (0.2, 0.04, 0.62), (-0.2, T + 0.02, -0.95 + O), wood, bevel=0.008)
-    for i in range(4):
+    mat_black = mat('bar_mat', '#17181a', 0.9)
+    card = mat('card_pink', '#d9606a', 0.6)
+    cream = mat('card_cream', '#f1e6cc', 0.6)
+    clear = mat('acrylic', '#e8f2f4', 0.05, 0.0, alpha=0.35)
+    horn = mat('horn_cream', '#ded9b4', 0.45)
+    box('taster_mat', (0.22, 0.006, 0.66), (-0.14, T + 0.003, -0.95 + O), mat_black, bevel=0.002)
+    for i in range(4):  # aroma jars: glass of beans, black squeeze bulb, flower-shaped horn; origin card in front
         z = -1.18 + i * 0.155 + O
-        rod('jar', (-0.2, T + 0.04, z), (-0.2, T + 0.14, z), 0.045, k['smoke'])
-        rod('jar_beans', (-0.2, T + 0.045, z), (-0.2, T + 0.1, z), 0.039, k['bean'])
-        rod('jar_lid', (-0.2, T + 0.14, z), (-0.2, T + 0.155, z), 0.047, wood)
-    box('drip_stand', (0.18, 0.025, 0.56), (0.06, T + 0.2, -0.28 + O), st)
-    for z in (-0.54 + O, -0.02 + O):
-        box('drip_leg', (0.16, 0.2, 0.022), (0.06, T + 0.1, z), st)
-    for z in (-0.46 + O, -0.28 + O, -0.10 + O):
-        rod('cone', (0.06, T + 0.212, z), (0.06, T + 0.3, z), 0.03, k['amber'], r2=0.075)
-        rod('carafe', (0.06, T, z), (0.06, T + 0.11, z), 0.048, k['smoke'], r2=0.032)
+        rod('jar', (-0.15, T + 0.006, z), (-0.15, T + 0.075, z), 0.036, clear, sides=seg(12, 24))
+        rod('jar_beans', (-0.15, T + 0.01, z), (-0.15, T + 0.05, z), 0.031, k['bean'])
+        rod('jar_cap', (-0.15, T + 0.075, z), (-0.15, T + 0.095, z), 0.02, black)
+        rod('bulb_stem', (-0.15, T + 0.095, z), (-0.12, T + 0.15, z + 0.025), 0.005, chrome)
+        ball('bulb', (-0.105, T + 0.18, z + 0.04), 0.026, black, scale=(1, 1.35, 1))
+        rod('horn_stem', (-0.15, T + 0.095, z), (-0.17, T + 0.14, z - 0.022), 0.005, chrome)
+        rod('horn', (-0.17, T + 0.14, z - 0.022), (-0.2, T + 0.17, z - 0.034), 0.006, horn, r2=0.032, sides=seg(10, 18))
+        box('card_block', (0.11, 0.014, 0.12), (-0.32, T + 0.007, z), clear, bevel=0.003)
+        box('card', (0.085, 0.002, 0.095), (-0.32, T + 0.015, z), card, bevel=0)
+        box('card_face', (0.066, 0.002, 0.078), (-0.32, T + 0.016, z), cream, bevel=0)
+    for z in (-0.4 + O, -0.14 + O):  # pour-over towers: ribbed cone over two filter rings over a glass server
+        rod('post', (0.15, T, z), (0.15, T + 0.4, z), 0.008, black)
+        rod('server', (0.04, T + 0.006, z), (0.04, T + 0.1, z), 0.06, clear, r2=0.038, sides=seg(12, 24))
+        for y in (0.15, 0.22):
+            rod('ring', (0.04, T + y, z), (0.04, T + y + 0.03, z), 0.045, black, r2=0.055, sides=seg(12, 24))
+            rod('arm', (0.15, T + y + 0.015, z), (0.08, T + y + 0.015, z), 0.006, black)
+        rod('arm', (0.15, T + 0.31, z), (0.07, T + 0.31, z), 0.006, black)
+        rod('cone', (0.04, T + 0.29, z), (0.04, T + 0.39, z), 0.032, black, r2=0.085, sides=seg(10, 20))
+        rod('cone_rim', (0.04, T + 0.39, z), (0.04, T + 0.394, z), 0.087, white, sides=seg(10, 20))
     for z in (0.38 + O, 0.66 + O):
-        box('grinder', (0.2, 0.28, 0.18), (0.08, T + 0.14, z), black, bevel=0.016)
-        rod('g_hopper', (0.08, T + 0.28, z), (0.08, T + 0.44, z), 0.048, k['smoke'], r2=0.075)
-        rod('g_beans', (0.08, T + 0.285, z), (0.08, T + 0.34, z), 0.043, k['bean'], r2=0.052)
-        rod('g_lid', (0.08, T + 0.44, z), (0.08, T + 0.46, z), 0.078, black)
+        grinder(0.08, z, k, T)
     box('press', (0.3, 0.2, 0.32), (0.03, T + 0.1, 1.08 + O), black, bevel=0.02)
     box('press_window', (0.006, 0.11, 0.22), (-0.123, T + 0.11, 1.08 + O), st, bevel=0)
+    red_cup = mat('cup_red', '#c03a28', 0.5)
     for z in (-0.7 + O, 0.9 + O):
-        rod('cup', (-0.24, T, z), (-0.24, T + 0.08, z), 0.026, white, r2=0.036)
+        rod('cup', (-0.24, T, z), (-0.24, T + 0.08, z), 0.026, red_cup, r2=0.036)
+        rod('cup_lid', (-0.24, T + 0.08, z), (-0.24, T + 0.092, z), 0.039, red_cup)
     # tap, order tablet and the three chrome lever machines at the street end (counter photo)
     tube('tap', [(0.22, T, 0.62), (0.22, T + 0.24, 0.62), (0.12, T + 0.29, 0.62), (0.0, T + 0.2, 0.62)], 0.014, chrome)
     box('tablet', (0.02, 0.17, 0.25), (-0.2, T + 0.13, 0.82), black, bevel=0.006)
     rod('tablet_foot', (-0.17, T, 0.82), (-0.2, T + 0.07, 0.82), 0.012, chrome)
-    silver = mat('lever_silver', '#d5d9dc', 0.28, 0.35)  # reads as chrome without an environment map
     for z in (1.12, 1.46, 1.80):
-        box('lever_base', (0.34, 0.03, 0.2), (0.02, T + 0.015, z), black)
-        tube('lever_frame', [(-0.12, T + 0.02, z), (-0.05, T + 0.3, z), (0.08, T + 0.36, z), (0.12, T + 0.2, z)], 0.026, silver)
-        box('lever_head', (0.12, 0.09, 0.11), (0.08, T + 0.34, z), silver, bevel=0.02)
-        rod('lever_group', (0.12, T + 0.3, z), (0.12, T + 0.22, z), 0.035, silver)
-        rod('lever_cup', (0.12, T + 0.03, z), (0.12, T + 0.11, z), 0.028, white, r2=0.038)
-        box('lever_screen', (0.015, 0.07, 0.09), (0.05, T + 0.43, z), white, bevel=0.004)
+        lever(z, k, T)
     join('frontprep', list(bpy.context.scene.collection.all_objects))
 
 
@@ -133,34 +183,20 @@ def roast():
     white = mat('appliance_white', '#e8e6df', 0.35)
     black = mat('gloss_black', '#141517', 0.3, 0.4)
     chrome = mat('chrome', '#dfe3e6', 0.15, 0.95)
-    brass = mat('brass', '#b58a43', 0.3, 0.9)
-    box('plinth', (0.74, 0.08, 0.9), (0, 0.04, 0), black)
-    box('body', (0.66, 0.52, 0.66), (0.04, 0.34, 0.1), white, bevel=0.05)
-    rod('drum', (-0.27, 0.80, 0.12), (0.32, 0.80, 0.12), 0.215, white, sides=seg(20, 48))
-    rod('drum_face', (-0.30, 0.80, 0.12), (-0.27, 0.80, 0.12), 0.19, chrome, sides=seg(20, 48))
-    rod('sight', (-0.315, 0.80, 0.12), (-0.30, 0.80, 0.12), 0.055, brass)
-    rod('door', (-0.32, 0.72, 0.12), (-0.30, 0.72, 0.12), 0.04, black)
-    rod('hopper_neck', (0.0, 1.0, 0.12), (0.0, 1.08, 0.12), 0.05, st)
-    rod('hopper', (0.0, 1.08, 0.12), (0.0, 1.30, 0.12), 0.05, st, r2=0.15)
-    rod('silo', (0.2, 0.62, -0.3), (0.2, 1.32, -0.3), 0.13, st, sides=seg(20, 40))
-    rod('silo_cap', (0.2, 1.32, -0.3), (0.2, 1.38, -0.3), 0.14, chrome, r2=0.09)
-    rod('tray', (-0.18, 0.57, -0.265), (-0.18, 0.66, -0.265), 0.165, st, sides=seg(24, 48))
-    rod('tray_beans', (-0.18, 0.655, -0.265), (-0.18, 0.668, -0.265), 0.148, mat('beans', '#3a2216', 0.8))
-    rod('stir', (-0.18, 0.66, -0.265), (-0.18, 0.72, -0.265), 0.018, chrome)
-    for a in range(3):
-        c, s = math.cos(a * 2.1), math.sin(a * 2.1)
-        rod('stir_arm', (-0.18, 0.69, -0.265), (-0.18 + c * 0.13, 0.675, -0.265 + s * 0.13), 0.009, chrome)
-    tube('flue', [(0.2, 1.38, -0.3), (0.26, 1.70, -0.18), (0.40, 1.95, 0.1)], 0.055, black)
-    for i in range(3):
-        rod('gauge', (-0.30, 0.46, -0.08 + i * 0.16), (-0.285, 0.46, -0.08 + i * 0.16), 0.032, brass)
-    machine = join('roast_machine', list(bpy.context.scene.collection.all_objects))
-    # scale about the floor origin, then lift onto the 0.95 m counter top (owner: the machine is not on the floor)
-    bpy.context.scene.cursor.location = (0, 0, 0)
-    bpy.ops.object.origin_set(type='ORIGIN_CURSOR')
-    machine.scale = (0.66, 0.66, 0.66)
-    machine.location.z = 0.95
-    bpy.ops.object.transform_apply(location=True, rotation=False, scale=True)
-    _carcass(1.1, 0.9, 0.95, _kit())
+    n = seg(20, 40)
+    T = 0.95
+    rod('cab', (0.05, T, -0.08), (0.05, T + 0.34, -0.08), 0.19, white, sides=n)
+    rod('band', (0.05, T + 0.34, -0.08), (0.05, T + 0.36, -0.08), 0.193, chrome, sides=n)
+    rod('drum', (0.05, T + 0.36, -0.08), (0.05, T + 0.7, -0.08), 0.18, st, sides=n)
+    rod('drum_top', (0.05, T + 0.7, -0.08), (0.05, T + 0.715, -0.08), 0.186, chrome, sides=n)
+    rod('knob', (-0.15, T + 0.45, -0.08), (-0.13, T + 0.45, -0.08), 0.022, chrome)
+    rod('cab2', (0.07, T, 0.24), (0.07, T + 0.3, 0.24), 0.125, white, sides=n)
+    rod('tray', (0.07, T + 0.3, 0.24), (0.07, T + 0.4, 0.24), 0.12, st, sides=n)
+    rod('drum2', (0.07, T + 0.4, 0.24), (0.07, T + 0.62, 0.24), 0.11, white, sides=n)
+    rod('drum2_top', (0.07, T + 0.62, 0.24), (0.07, T + 0.64, 0.24), 0.113, chrome, sides=n)
+    box('screen', (0.01, 0.12, 0.07), (-0.045, T + 0.5, 0.24), black, bevel=0.004)
+    tube('flue', [(0.1, T + 0.715, -0.08), (0.24, T + 0.9, -0.05), (0.4, T + 1.0, 0.1)], 0.045, black)
+    _carcass(1.1, 0.9, T, _kit())
     join('roast', list(bpy.context.scene.collection.all_objects))
 
 
@@ -179,11 +215,8 @@ def counter():
     for z in (-2.04, -1.39, -1.64):
         rod('cone', (0.05, T + 0.215, z), (0.05, T + 0.31, z), 0.032, k['amber'], r2=0.085)
         rod('carafe', (0.05, T, z), (0.05, T + 0.11, z), 0.05, k['smoke'], r2=0.034)
-    for z in (-0.7, -0.38):
-        box('grinder', (0.2, 0.28, 0.18), (0.12, T + 0.14, z), black, bevel=0.016)
-        rod('g_hopper', (0.12, T + 0.28, z), (0.12, T + 0.46, z), 0.05, k['smoke'], r2=0.08)
-        rod('g_beans', (0.12, T + 0.285, z), (0.12, T + 0.35, z), 0.045, k['bean'], r2=0.055)
-        rod('g_lid', (0.12, T + 0.46, z), (0.12, T + 0.48, z), 0.084, black)
+    grinder(0.12, -0.7, k, T, tall=True)
+    grinder(0.12, -0.38, k, T)
     # three-group espresso machine with stacked cups on top
     box('machine', (0.46, 0.3, 1.3), (0.12, T + 0.24, 0.28), chrome, bevel=0.03)
     for z in (-0.3, 0.86):
@@ -232,6 +265,18 @@ def kitchen():
     join('kitchen', list(bpy.context.scene.collection.all_objects))
 
 
+def toast_plate(name, x, z, y, scale, depth, material):
+    """A slice-of-bread outline standing on the -x wall, facing the room."""
+    side = [(-0.30, -0.40), (0.30, -0.40), (0.30, 0.12), (0.40, 0.20), (0.39, 0.34), (0.28, 0.43), (0.14, 0.45), (0.0, 0.40),
+            (-0.14, 0.45), (-0.28, 0.43), (-0.39, 0.34), (-0.40, 0.20), (-0.30, 0.12)]
+    bm = bmesh.new()
+    face = bm.faces.new([bm.verts.new(B(x, y + v * scale, z - u * scale)) for u, v in side])
+    top = bmesh.ops.extrude_face_region(bm, geom=[face])['geom']
+    bmesh.ops.translate(bm, vec=B(depth, 0, 0), verts=[e for e in top if isinstance(e, bmesh.types.BMVert)])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return obj(name, bm, material)
+
+
 def room():
     W, D, H = 5.1, 8.2, 3.0
     DX, E = 1.9, 0.85            # off-centre entrance
@@ -253,7 +298,7 @@ def room():
     glow = mat('light_glow', '#fff0cc', 0.4, emit=3.0)
     base, walls, ceiling, part = [], [], [], []
 
-    base.append(box('floor', (W, 0.08, D), (cx, -0.04, D / 2), floor, bevel=0, uv=0.4))
+    base.append(box('floor', (W, 0.08, D), (cx, -0.04, D / 2), floor, bevel=0, uv=0.24))
     base.append(box('pavement', (W + 0.6, 0.06, 1.3), (cx, -0.05, D + 0.65), mat('pavement', '#9b9189', 0.9), bevel=0))
     base.append(box('dado_left', (0.1, 1.05, D), (-0.05, 0.525, D / 2), check, bevel=0, uv=0.4))
     base.append(box('dado_back', (W, 1.4, 0.1), (cx, 0.7, -0.05), check, bevel=0, uv=0.4))
@@ -282,6 +327,31 @@ def room():
         walls.append(panel('menu', w, h, (W - 0.032, 2.1, z), '-x', mat(tex, '#ffffff', 0.5, tex=tex, emit=0.45)))
     walls.append(box('ac', (0.2, 0.3, 0.9), (W - 0.1, 2.3, 5.15), mat('ac_red', '#b23a2c', 0.35, 0.1), bevel=0.05))
     walls.append(panel('hungry', 1.2, 0.45, (0.012, 1.85, 6.9), '+x', mat('hungry', '#ffffff', 0.6, tex='hungry', emit=0.35)))
+
+    # seen in the video stills: toast-shaped porthole on a checked patch above the waiting chairs
+    crust = mat('toast_cream', '#ead9ae', 0.55)
+    walls.append(box('port_patch', (0.012, 1.2, 1.0), (0.006, 1.95, 2.12), check, bevel=0, uv=0.4))
+    walls.append(toast_plate('porthole', 0.012, 2.12, 1.92, 0.9, 0.05, crust))
+    walls.append(rod('port_ring', (0.062, 1.9, 2.12), (0.082, 1.9, 2.12), 0.21, crust, sides=seg(20, 40)))
+    walls.append(rod('port_hole', (0.082, 1.9, 2.12), (0.086, 1.9, 2.12), 0.155, mat('port_dark', '#6e1c16', 0.4), sides=seg(20, 40)))
+    # checked band under the ceiling
+    for size, at in (((0.02, 0.16, D), (0.011, H - 0.08, D / 2)), ((0.02, 0.16, D), (W - 0.011, H - 0.08, D / 2)), ((W, 0.16, 0.02), (cx, H - 0.08, 0.011))):
+        walls.append(box('top_band', size, at, check, bevel=0, uv=0.16))
+    # speaker and camera on the counter wall near the front window
+    appliance = mat('appliance_white', '#e8e6df', 0.35)
+    walls.append(box('speaker', (0.14, 0.32, 0.22), (W - 0.07, 2.42, 7.25), appliance, bevel=0.045))
+    walls.append(rod('cam_base', (W - 0.04, 2.68, 7.55), (W, 2.68, 7.55), 0.055, appliance))
+    walls.append(ball('cam_dome', (W - 0.06, 2.66, 7.55), 0.045, appliance))
+    walls.append(ball('cam_lens', (W - 0.095, 2.65, 7.55), 0.018, black))
+    # two red folding chairs stood flat against the kitchen partition (no floor space taken from the walking grid)
+    fold = mat('chair_red', '#c8321f', 0.4, 0.3)
+    for x in (1.0, 1.5):
+        zc = PY + 0.045  # folded flat: walking arms pass within a few cm of this wall
+        for dx in (-0.18, 0.18):
+            part.append(rod('fc_leg', (x + dx, 0.01, zc), (x + dx, 0.82, zc), 0.01, fold))
+        for y, h in ((0.46, 0.05), (0.74, 0.13)):
+            part.append(box('fc_panel', (0.37, h, 0.018), (x, y, zc), fold, bevel=0.008))
+        part.append(box('fc_brace', (0.36, 0.02, 0.016), (x, 0.18, zc), fold, bevel=0.004))
 
     # three separate waiting chairs beside the bench
     for z in (1.72, 2.14, 2.56):  # data/plan.json waitSeats

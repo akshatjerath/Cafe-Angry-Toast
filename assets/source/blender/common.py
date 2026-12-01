@@ -30,6 +30,13 @@ def srgb(hexcode):
     return tuple(lin(int(h[i:i + 2], 16) / 255) for i in (0, 2, 4))
 
 
+def blended(m):  # Blender 4.2 renamed the setting
+    if hasattr(m, 'surface_render_method'):
+        m.surface_render_method = 'BLENDED'
+    else:
+        m.blend_method = 'BLEND'
+
+
 def mat(name, color='#888888', rough=0.7, metal=0.0, tex=None, alpha=1.0, emit=None, clip=False):
     if name in _mats:
         return _mats[name]
@@ -52,7 +59,7 @@ def mat(name, color='#888888', rough=0.7, metal=0.0, tex=None, alpha=1.0, emit=N
         m.node_tree.links.new(node.outputs['Color'], bsdf.inputs['Base Color'])
         if clip:
             m.node_tree.links.new(node.outputs['Alpha'], bsdf.inputs['Alpha'])
-            m.surface_render_method = 'BLENDED'
+            blended(m)
         if emit:
             m.node_tree.links.new(node.outputs['Color'], bsdf.inputs['Emission Color'])
     if emit:
@@ -61,7 +68,7 @@ def mat(name, color='#888888', rough=0.7, metal=0.0, tex=None, alpha=1.0, emit=N
             bsdf.inputs['Emission Color'].default_value = (*srgb(color), 1)
     if alpha < 1:
         bsdf.inputs['Alpha'].default_value = alpha
-        m.surface_render_method = 'BLENDED'
+        blended(m)
     m.use_backface_culling = False
     _mats[name] = m
     return m

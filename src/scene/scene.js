@@ -8,6 +8,7 @@ import { PROFILES } from './quality.js';
 import manifest from '../../data/asset-manifest.json';
 import * as nav from './nav.js';
 import { buildStreet } from './street.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mannequin, pose } from './people.js';
 
 const mats = new Map();
@@ -154,7 +155,7 @@ export function mount(el, props) {
   const doorX = layout.entranceX ?? W / 2;
   const door = label('Street entrance'); door.position.set(doorX, 0.25, D + 0.2); labels.add(door);
 
-  const loader = new GLTFLoader(), files = new Map();
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), files = new Map(); // the people files are meshopt-compressed
   const load = path => files.get(path) ?? files.set(path, loader.loadAsync(manifest.base + path)).get(path);
   let pending = 0, failed = 0, dead = false, character = {}, loadMs = null;
   const loaded = [];
@@ -165,8 +166,35 @@ export function mount(el, props) {
       if (dead) return release(gltf);
       loaded.push(gltf); done(gltf);
     }).catch(err => { failed++; console.warn('asset failed', entry.id, err); })
-      .finally(() => { pending--; if (!pending) loadMs = Math.round(performance.now() - started); report(); draw(); });
+      .finally(() => { pending--; if (!pending) { loadMs = Math.round(performance.now() - started); merge(); } report(); draw(); });
   };
+  // Headsets pay per draw call and per eye. Every furniture file brings its own copy of steel, red, black..., so once all
+  // are in, the walkthrough bakes the still, solid parts into one mesh per look. The dashboard keeps them separate (it hides walls).
+  const still = [];
+  let merged = false;
+  function merge() {
+    if (!walk || merged || dead) return;
+    merged = true;
+    const looks = new Map();
+    scene.updateMatrixWorld(true);
+    for (const model of still) model.traverseVisible(c => {
+      const m = c.material;
+      if (!c.isMesh || c.isInstancedMesh || c.isSkinnedMesh || Array.isArray(m) || m.transparent || m.alphaTest) return;
+      const look = [m.name, m.color.getHex(), m.emissive.getHex(), m.emissiveIntensity, m.roughness, m.metalness,
+        Object.keys(c.geometry.attributes).sort(), !!c.geometry.index].join('|');
+      (looks.get(look) ?? looks.set(look, []).get(look)).push(c);
+    });
+    for (const meshes of looks.values()) {
+      if (meshes.length < 2) continue;
+      const parts = meshes.map(c => c.geometry.clone().applyMatrix4(c.matrixWorld)), joined = mergeGeometries(parts);
+      for (const p of parts) p.dispose();
+      if (!joined) continue; // incompatible buffers: leave those drawn one by one
+      const mesh = new THREE.Mesh(joined, meshes[0].material);
+      mesh.name = 'merged'; mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
+      for (const c of meshes) c.visible = false;
+    }
+  }
+
   // pieces that share a file (the three table sets) are drawn as instances
   const byFile = new Map();
   for (const entry of manifest.pieces) {
@@ -193,6 +221,7 @@ export function mount(el, props) {
     } else {
       if (entries[0].id !== 'room') { model.position.copy(olds[0].position); model.rotation.copy(olds[0].rotation); pieceNodes.set(entries[0].id, model); }
       scene.add(model);
+      still.push(model);
     }
     for (const old of olds) { scene.remove(old); dispose(old); }
     if (entries[0].id === 'room') shell.model = model;
@@ -202,7 +231,7 @@ export function mount(el, props) {
   for (const entry of manifest.extras) if (entry.ready) fetchAsset(entry, gltf => {
     const model = gltf.scene.clone(true);
     model.traverse(c => { if (c.name.startsWith('col_')) c.visible = false; c.userData.shared = true; });
-    scene.add(model);
+    scene.add(model); still.push(model);
   });
   for (const entry of manifest.characters) if (entry.ready) fetchAsset(entry, gltf => {
     slim(gltf, entry.id === 'guest' ? 'mat_shirt' : null);
@@ -215,12 +244,32 @@ export function mount(el, props) {
   const visitors = new Map();
   if (walk) for (const entry of manifest.visitors) if (entry.ready) fetchAsset(entry, gltf => {
     visitors.set(entry.id, gltf);
-    if (visitors.size === manifest.visitors.length) { people.forEach(removePerson); people.clear(); sync(); }
+    if (visitors.size === manifest.visitors.length) { people.forEach(removePerson); people.clear(); seatStreet(); sync(); }
   });
 
   function showShell() {
     shell.full.visible = walk;
     shell.model?.traverse(c => { if (/^(wall_|ceiling)/.test(c.name)) c.visible = walk; });
+  }
+
+  // takeaway box and cup, drawn on the aisle side of a table only while someone sits there
+  const served = new Map(), red = new THREE.MeshStandardMaterial({ color: '#c03a28', roughness: 0.5 });
+  const boxShape = new THREE.BoxGeometry(0.11, 0.085, 0.1), cupShape = new THREE.CylinderGeometry(0.037, 0.027, 0.09, 14);
+  const plateShape = new THREE.CylinderGeometry(0.085, 0.07, 0.012, 20), breadShape = new THREE.CylinderGeometry(0.062, 0.062, 0.045, 3); // a triangle half
+  const white = new THREE.MeshStandardMaterial({ color: '#f2efe8', roughness: 0.4 }), bread = new THREE.MeshStandardMaterial({ color: '#d9a35a', roughness: 0.8 });
+  const bag = new THREE.MeshStandardMaterial({ color: '#b98a56', roughness: 0.9 }), bagShape = new THREE.BoxGeometry(0.16, 0.2, 0.09);
+  // a paper bag with the cup standing in it, held at the right hand's side
+  const takeaway = () => {
+    const g = new THREE.Group(), sack = new THREE.Mesh(bagShape, bag), cup = new THREE.Mesh(cupShape, red);
+    sack.position.y = -0.11; cup.position.y = 0.02; g.add(sack, cup); peopleGroup.add(g); return g;
+  };
+  const hand = new THREE.Vector3();
+  for (const t of layout.pieces.filter(p => p.kind === 'table')) {
+    const set = new THREE.Group(), box = new THREE.Mesh(boxShape, red), cup = new THREE.Mesh(cupShape, red);
+    box.position.set(0, 0.043, 0.06); cup.position.set(0, 0.045, -0.05);
+    const plate = new THREE.Mesh(plateShape, white), sandwich = new THREE.Mesh(breadShape, bread);
+    plate.position.set(-0.17, 0.006, 0); sandwich.position.set(-0.17, 0.035, 0); sandwich.rotation.y = 0.5;
+    set.add(box, cup, plate, sandwich); set.position.set(t.x + 0.13, nav.TABLE_H, t.y); set.visible = false; scene.add(set); served.set(t.id, set);
   }
 
   // ---- people: driven only by the agents passed in ----
@@ -240,20 +289,24 @@ export function mount(el, props) {
     const mixer = new THREE.AnimationMixer(node);
     node.traverse(c => { c.userData.shared = true; });
     const clips = Object.fromEntries(gltf.animations.map(a => [a.name, mixer.clipAction(a)]));
-    for (const once of ['sit_down', 'stand_up']) if (clips[once]) { clips[once].setLoop(THREE.LoopOnce); clips[once].clampWhenFinished = true; }
+    for (const once of ['sit_down', 'stand_up', 'seated_drink']) if (clips[once]) { clips[once].setLoop(THREE.LoopOnce); clips[once].clampWhenFinished = true; }
     // one model, shirt tinted by service type so the on-screen legend stays true
     if (!staff && !visitor) node.traverse(c => { if (c.isMesh && c.material.name === 'mat_shirt') { c.material = tinted(c.material, color); } });
     return { node, mixer, clips, visitor: id, playing: null, history: [] };
   }
-  const removePerson = p => { peopleGroup.remove(p.node); p.mixer?.stopAllAction(); };
+  const removePerson = p => { peopleGroup.remove(p.node); if (p.carry) peopleGroup.remove(p.carry); if (p.sip) peopleGroup.remove(p.sip); p.mixer?.stopAllAction(); };
   function play(p, name) {
     if (name === p.playing || !p.clips[name]) return;
     p.clips[p.playing]?.fadeOut(0.15); p.clips[name].reset().fadeIn(p.playing ? 0.15 : 0).play();
-    p.playing = name; p.history.push(name); if (p.history.length > 200) p.history.shift();
+    p.playing = name;
+    if (name === 'seated_drink' || p.history.at(-1) === name) return; // a sip is still sitting, as far as the record goes
+    p.history.push(name); if (p.history.length > 200) p.history.shift();
   }
   function animate(p, a, dt) {
     if (!p.mixer) return pose(p.node, a);
-    const name = nav.clipFor(a);
+    let name = nav.clipFor(a);
+    p.t = (p.t ?? 0) + dt;
+    if (name === 'seated_idle' && a.key && p.clips.seated_drink && nav.sipping(a.key, p.t)) name = 'seated_drink';
     play(p, name);
     const action = p.clips[name];
     if (action) {
@@ -275,7 +328,16 @@ export function mount(el, props) {
   }
   hireStaff();
   // outside: the street, and two people walking past with the same character models as the guests
-  const street = walk ? buildStreet(W, D) : null, passers = [];
+  const street = walk ? buildStreet(W, D) : null, passers = [], diners = [];
+  // pavement people become realistic ones once those models are in; until then the block figures stay
+  function seatStreet() {
+    street?.sitters.forEach((s, i) => {
+      const p = makePerson(null, false, `street${i}:${i % 2}`);
+      if (!p.visitor) return;
+      p.node.position.set(s.x, -0.09, s.z); p.node.rotation.y = s.face * Math.PI / 2; street.group.add(p.node);
+      s.figure.visible = false; play(p, s.seated ? 'seated_idle' : 'idle_standing'); p.mixer.update(i * 0.7); diners.push(p);
+    });
+  }
   if (street) {
     scene.add(street.group);
     const sky = Object.assign(document.createElement('canvas'), { width: 4, height: 256 });
@@ -293,6 +355,7 @@ export function mount(el, props) {
   function outside(dt) {
     if (!street) return;
     street.update(dt);
+    for (const p of diners) p.mixer.update(dt);
     for (const { p, way, actor } of passers) {
       const ahead = (viewer.x - p.node.position.x) * way; // passers wait rather than walk through the wearer
       actor.moving = !(walk && ahead > 0 && ahead < 0.7 && Math.abs(viewer.y - p.node.position.z) < 0.5);
@@ -344,11 +407,27 @@ export function mount(el, props) {
       const turn = Math.atan2(Math.sin(a.heading - p.node.rotation.y), Math.cos(a.heading - p.node.rotation.y));
       p.node.rotation.y += a.sit > 0 ? turn : turn * Math.min(1, dt * 10); // exact while sitting: the feet are planted
       animate(p, a, dt);
+      const sip = p.playing === 'seated_drink';
+      if (sip && !p.sip) { p.sip = new THREE.Mesh(cupShape, red); peopleGroup.add(p.sip); }
+      if (p.sip) {
+        p.sip.visible = sip && p.node.visible;
+        if (sip) { p.hand ??= p.node.getObjectByName('Bip01_R_Hand') ?? p.node.getObjectByName('Bip02_R_Hand'); p.node.updateMatrixWorld(true); p.sip.position.copy(p.hand.getWorldPosition(hand)); }
+      }
+      if (nav.carries(a)) p.carry ??= takeaway();
+      if (p.carry) {
+        p.carry.visible = nav.carries(a) && p.node.visible;
+        p.hand ??= p.node.getObjectByName('Bip01_R_Hand') ?? p.node.getObjectByName('Bip02_R_Hand') ?? p.node.getObjectByName('joint_hand_R');
+        if (p.hand) { p.node.updateMatrixWorld(true); p.carry.position.copy(p.hand.getWorldPosition(hand)); p.carry.position.y -= 0.07; } // wrist to grip
+        else p.carry.position.set(a.x + 0.24, 0.9, a.y); // plain stand-in figure has no hand bone
+        p.carry.rotation.y = p.node.rotation.y;
+      }
     }
     for (const [key, p] of people) if (!actors.has(key)) { removePerson(p); people.delete(key); }
     const shut = document.documentElement.hasAttribute('data-closed'); // shut cafe: nobody, nothing moving
     peopleGroup.visible = !shut && data.display?.people !== false;
     for (const p of staff) p.node.visible = !shut;
+    const busyTables = nav.servedTables(actors.values());
+    for (const [id, set] of served) set.visible = !shut && busyTables.has(id);
     if (shut) return false; // nothing moves, inside or out
     outside(dt);
     for (const p of staff) if (p.mixer) { play(p, staffBusy(p.role) ? 'staff_work' : 'idle_standing'); p.mixer.update(dt); }

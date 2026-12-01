@@ -214,6 +214,16 @@ export function visitorFor(list, key, used = []) {
   return order.reduce((best, v) => (shown(v) < shown(best) ? v : best));
 }
 
+// tables with someone fully seated: only these show a takeaway box and cup
+export const servedTables = actors => new Set([...actors].filter(a => a.sit >= 1 && a.seat?.table).map(a => a.seat.table));
+
+// walking out with a takeaway cup and bag
+export const carries = a => !!a.leaving && (a.type === 'Takeaway' || a.type === 'Delivery');
+
+// a seated guest lifts their cup for 4 s out of every 14, each starting at their own moment
+export const SIP = 4, SIP_EVERY = 14;
+export const sipping = (key, seconds) => (seconds + [...key].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 0)) % SIP_EVERY < SIP;
+
 // Which animation clip an actor's operational movement calls for.
 export const clipFor = a => a.moving ? 'walk_in_place' : a.sit >= 1 ? 'seated_idle' : a.sit > 0 ? (a.rising ? 'stand_up' : 'sit_down') : 'idle_standing';
 
@@ -256,11 +266,11 @@ export function glide(layout, x, y, dx, dy, boxes = solids(layout)) {
 }
 
 export const APART = 0.44; // closer than this and two bodies visibly merge
-// Nudges overlapping standing or walking people apart, never into furniture. People sitting or taking a seat are left
-// to their planned path, so only the other one moves.
+// Nudges people apart, never into furniture. Only someone standing with nowhere to go is moved: walkers and people
+// heading for a seat keep their planned path, so the bystander makes way.
 function separate(layout, all, dt, boxes = solids(layout)) {
   const free = a => !a.queued && !a.sit && !a.seat && !a.moving && !a.leaving;
-  const up = all.filter(a => !a.queued && !a.sit && !a.moving && !a.leaving);
+  const up = all.filter(a => !a.queued && !a.sit); // walkers count too: whoever is standing still steps aside for them
   let moved = false;
   for (let i = 0; i < up.length; i++) for (let j = i + 1; j < up.length; j++) {
     const p = up[i], q = up[j];

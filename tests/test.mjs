@@ -51,6 +51,24 @@ test('walkthrough guests: a party looks different from each other, children only
   assert.match(read('site/assets/people/LICENSE.md'), /MIT License[\s\S]*Microsoft/);
 });
 
+test('a takeaway box and cup appear only on a table somebody is sitting at', () => {
+  const actors = [{ seat: { table: 't1' }, sit: 1 }, { seat: { table: 't2' }, sit: 0.4 }, { seat: { type: 'stool' }, sit: 1 }, { sit: 0 }];
+  assert.deepEqual([...nav.servedTables(actors)], ['t1']);
+});
+
+test('takeaway and delivery guests carry their order out; others leave empty handed', () => {
+  for (const type of ['Takeaway', 'Delivery']) assert.ok(nav.carries({ type, leaving: true }), type);
+  assert.ok(!nav.carries({ type: 'Takeaway', leaving: false }), 'still queuing');
+  assert.ok(!nav.carries({ type: 'Dine-in', leaving: true }), 'ate at the table');
+});
+
+test('seated guests sip now and then, not all at once', () => {
+  const share = key => Array.from({ length: 1400 }, (_, i) => nav.sipping(key, i / 10)).filter(Boolean).length / 1400;
+  assert.ok(Math.abs(share('3:0') - 4 / 14) < 0.02, 'drinks 4 s in every 14: ' + share('3:0'));
+  const at = t => ['3:0', '3:1', '4:0'].map(k => nav.sipping(k, t));
+  assert.ok([...Array(140).keys()].some(i => new Set(at(i / 10)).size > 1), 'not in step');
+});
+
 test('every simulated group in a rush replay gets its people drawn', () => {
   const html = read('site/index.html');
   const src = html.slice(html.indexOf('function attachFlowSimulation'), html.indexOf('class FlowDemoWorker'));
