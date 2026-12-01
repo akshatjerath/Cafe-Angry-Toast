@@ -2,6 +2,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
+import * as nav from '../src/scene/nav.js';
+import { buildStreet } from '../src/scene/street.js';
+import { readPlan } from '../scripts/extract-layout.mjs';
+
+// the street paints its signs on a canvas, which Node does not have
+globalThis.document = { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => {} }) }) };
+const layout = readPlan();
 
 const src = readFileSync(process.argv[2] ?? new URL('../src/scene/scene.js', import.meta.url), 'utf8').replace(/\r/g, '');
 const cut = (from, to) => { const a = src.indexOf(from); assert.ok(a >= 0, from); return src.slice(a, src.indexOf(to, a) + to.length); };
@@ -40,4 +47,20 @@ check('A button lands on the jump spot', realHead(), { x: 1.95, z: 3 });
 
 frameStart(); marker.visible = true; marker.position.set(2, 0.02, 5); end(); rig.updateMatrixWorld(true);
 check('trigger teleport lands on the green ring', realHead(), marker.position);
+
+// ---- trigger teleport ring: not on a person ----
+const line = start => src.split('\n').find(l => l.trim().startsWith(start)) ?? '';
+const aimCode = cut('if (aiming) {', '\n      }');
+const showsRing = (target, actors) => {
+  const spot = { visible: false, position: new THREE.Vector3() };
+  const hand = new THREE.Object3D(); hand.position.set(target.x, 1.5, target.y); hand.rotation.x = -Math.PI / 2; hand.updateMatrixWorld(true); // pointing straight down
+  const env = { nav, THREE, layout, street: buildStreet(layout.width, layout.depth), staff: [], actors: new Map(actors.map((a, i) => [i, a])),
+    marker: spot, aiming: hand, ray: new THREE.Raycaster(), floor: new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), point: new THREE.Vector3() };
+  new Function(...Object.keys(env), [line('const solids ='), line('const free ='), line('const crowded ='), aimCode].join('\n'))(...Object.values(env));
+  return spot.visible;
+};
+const expect = (name, got, want) => { if (got !== want) failed++; console.log(got === want ? 'PASS' : 'FAIL', name); };
+const clear = { x: 1.7, y: 6.0 };
+expect('ring shows on empty floor', showsRing(clear, []), true);
+expect('no ring on a person', showsRing(clear, [{ x: 1.8, y: 6.1 }]), false);
 process.exit(failed ? 1 : 0);

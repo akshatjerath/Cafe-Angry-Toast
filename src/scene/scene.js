@@ -471,6 +471,7 @@ export function mount(el, props) {
     let aiming = null, stepped = false, at = 1, seated = false, wanted = null;
     const free = (x, y) => nav.walkable(layout, x, y, solids);
     const look = new THREE.Vector3();
+    const crowded = (x, y) => [...actors.values(), ...staff.map(p => p.node.position).map(p => ({ x: p.x, y: p.z }))].some(a => !a.queued && Math.hypot(a.x - x, a.y - y) < 0.7);
     // not renderer.xr.getCamera(): it has no parent, so asking it for a world pose ignores where the rig is
     const heading = () => { eye.getWorldDirection(look); return Math.atan2(-look.x, -look.z); };
     const turnBy = a => { // about the wearer's head, so the room does not swing away
@@ -513,7 +514,7 @@ export function mount(el, props) {
       if (aiming) {
         ray.ray.origin.setFromMatrixPosition(aiming.matrixWorld);
         ray.ray.direction.set(0, 0, -1).transformDirection(aiming.matrixWorld);
-        marker.visible = !!ray.ray.intersectPlane(floor, point) && free(point.x, point.z);
+        marker.visible = !!ray.ray.intersectPlane(floor, point) && free(point.x, point.z) && !crowded(point.x, point.z);
         if (marker.visible) marker.position.set(point.x, 0.02, point.z);
       }
       let walkX = 0, walkY = 0, turn = 0, next = false;
